@@ -1,0 +1,26 @@
+agree ready(count: number, minimum: number) -> flag
+csharp
+    return count >= minimum;
+cpp
+    return count >= minimum;
+rust
+    count >= minimum
+end
+
+agree remaining(count: number, minimum: number) -> number within 0.000001
+csharp
+    return Math.Max(0.0, minimum - count);
+cpp
+    return count < minimum ? minimum - count : 0.0;
+rust
+    (minimum - count).max(0.0)
+end
+
+agree badge(label: text, enabled: flag) -> text
+csharp
+    return enabled ? label : "";
+cpp
+    return enabled ? label : std::string{};
+rust
+    if enabled { label } else { String::new() }
+end

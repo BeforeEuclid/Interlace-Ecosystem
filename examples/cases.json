@@ -1,0 +1,9 @@
+[
+  { "function": "ready", "args": [9, 10], "expected": false },
+  { "function": "ready", "args": [10, 10], "expected": true },
+  { "function": "ready", "args": [11, 10], "expected": true },
+  { "function": "remaining", "args": [9.75, 10], "expected": 0.25 },
+  { "function": "remaining", "args": [11, 10], "expected": 0 },
+  { "function": "badge", "args": ["Café", true], "expected": "Café" },
+  { "function": "badge", "args": ["Ready", false], "expected": "" }
+]

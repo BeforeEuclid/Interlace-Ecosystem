@@ -7,19 +7,22 @@ using System.Text.Json.Serialization;
 
 namespace Interlace.Modules;
 
-public sealed class Module
+public sealed partial class Module
 {
     public const int MaximumBytes = 12 * 1024 * 1024;
     private static readonly UTF8Encoding Utf8 = new(false, true);
-    private static readonly JsonSerializerOptions Format = new()
+    private static readonly ModuleJson Format = new(new JsonSerializerOptions
     {
         AllowDuplicateProperties = false,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         RespectRequiredConstructorParameters = true,
         MaxDepth = 2
-    };
+    });
 
     private sealed record Envelope(string Name, int Version, string Source, string Sha256);
+
+    [JsonSerializable(typeof(Envelope))]
+    private partial class ModuleJson : JsonSerializerContext;
 
     public string Name { get; }
     public int Version { get; }
@@ -29,7 +32,7 @@ public sealed class Module
 
     private Module(Envelope data)
     {
-        if (JsonSerializer.SerializeToUtf8Bytes(data, Format).Length > MaximumBytes)
+        if (JsonSerializer.SerializeToUtf8Bytes(data, Format.Envelope).Length > MaximumBytes)
             throw new InvalidDataException("The encoded module exceeds 12 MiB.");
         Name = data.Name;
         Version = data.Version;
@@ -74,7 +77,7 @@ public sealed class Module
         try
         {
             var bytes = buffer.GetBuffer().AsSpan(0, (int)buffer.Length);
-            data = JsonSerializer.Deserialize<Envelope>(bytes, Format)
+            data = JsonSerializer.Deserialize(bytes, Format.Envelope)
                 ?? throw new InvalidDataException("Missing module.");
         }
         catch (JsonException) { throw new InvalidDataException("Invalid module JSON. Check the four required fields."); }
@@ -87,7 +90,7 @@ public sealed class Module
     public void Write(Stream output)
     {
         ArgumentNullException.ThrowIfNull(output);
-        JsonSerializer.Serialize(output, new Envelope(Name, Version, Source, Sha256), Format);
+        JsonSerializer.Serialize(output, new Envelope(Name, Version, Source, Sha256), Format.Envelope);
     }
 
     public void CheckUpdate(Module next)

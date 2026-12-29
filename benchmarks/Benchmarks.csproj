@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <ProjectReference Include="../src/Interlace.Modules/Interlace.Modules.csproj" />
+    <None Include="../examples/threshold.interlace" Link="threshold.interlace" CopyToOutputDirectory="PreserveNewest" />
+    <RuntimeHostConfigurationOption Include="Interlace.SdkVersion" Value="$(NETCoreSdkVersion)" />
+    <RuntimeHostConfigurationOption Include="Interlace.Configuration" Value="$(Configuration)" />
+  </ItemGroup>
+</Project>

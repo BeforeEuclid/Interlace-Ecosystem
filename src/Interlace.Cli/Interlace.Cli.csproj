@@ -2,9 +2,16 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>interlace</AssemblyName>
+    <Version>0.2.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Program.cs" />
+    <Compile Include="Verification.cs" />
+    <Compile Include="Runners.cs" />
+    <Compile Include="Toolchain.cs" />
     <ProjectReference Include="../Interlace.Modules/Interlace.Modules.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(PublishAot)' == 'true' and '$(RuntimeIdentifier)' == 'win-x64'">
+    <LinkerArg Include="/PDBALTPATH:interlace.pdb" />
   </ItemGroup>
 </Project>

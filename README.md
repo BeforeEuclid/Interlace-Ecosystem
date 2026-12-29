@@ -1,12 +1,69 @@
-# The Interlace Ecosystem
+![Interlace Modules for C#, C++ and Rust](docs/brand/interlace.svg)
 
-**Interlace Modules** lets you keep C#, C++ and Rust implementations of a function under one declaration. Pack them together, check an update for breaking changes, then export the source each project needs.
+# Three languages. One declaration. One source of truth.
 
-We’re adding support for more programming languages and building compatibility layers so you can bring existing code into Interlace.
+A player needs ten mushrooms. C# and C++ unlock the reward at ten. Rust waits for eleven. All three functions have the same signature.
 
-[Join the GenesisY Discord](https://discord.gg/YnmGYpyz5D) · **GenesisY - Extreme Solids**, formerly Create Station
+**Interlace Modules** runs the same cases through each implementation and shows exactly where they disagree. Write the declaration once, keep the native bodies together and export each one as source.
 
-## Try it
+[Download v0.2.0 for Windows x64](https://github.com/BeforeEuclid/Interlace-Ecosystem/raw/refs/heads/downloads/Interlace-0.2.0-win-x64.zip) · [Benchmarks](benchmarks/README.md) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
+
+![Changing just the Rust comparison from greater than or equal to greater than breaks case 2. Restoring it gives 7 of 7 passing cases.](docs/demo.svg)
+
+## One-minute start
+
+The Windows ZIP is unsigned. Compare `Get-FileHash .\Interlace-0.2.0-win-x64.zip` with the [published SHA-256](https://github.com/BeforeEuclid/Interlace-Ecosystem/blob/downloads/SHA256SUMS). Then extract the ZIP and open PowerShell in the extracted folder.
+
+```powershell
+.\interlace.exe --version
+.\interlace.exe pack Threshold 1 examples\threshold.interlace threshold.imodule
+.\interlace.exe inspect threshold.imodule
+```
+
+This lists the three functions, their argument types and language targets. Packaging and inspecting work without a compiler. Use a fresh output name each time.
+
+## Catch the off-by-one
+
+Read [the implementations](examples/threshold.interlace) and [the seven test cases](examples/cases.json) first. **Only verify code you trust.** The `--trust-code` flag allows compilation and execution with your account’s permissions. There is no sandbox.
+
+For this example, put the .NET 10 SDK, a C++17 compiler and `rustc` with Rust 2021 support on your path. On Windows, use x64 Developer PowerShell for Visual Studio with the C++ tools installed.
+
+```powershell
+.\interlace.exe verify examples\threshold.interlace examples\cases.json --trust-code --show-values
+```
+
+Or run from the repository root with the same tools installed.
+
+```sh
+dotnet run --project src/Interlace.Cli -- verify examples/threshold.interlace examples/cases.json --trust-code --show-values
+```
+
+You should see `7/7 cases passed. 21 implementation calls.` In the Rust body of `ready`, change `count >= minimum` to `count > minimum` and rerun the command. The declaration stays compatible. The result changes at ten.
+
+```text
+FAIL case 2  ready(10, 10)  C#=true  C++=true  Rust=false  expected=true
+6/7 cases passed. 21 implementation calls.
+```
+
+Restore `>=` and run again. The test passes. [See how to write your own cases](docs/verification.md).
+
+## How it works
+
+![Pack source into a versioned module, inspect declarations, check updates, export native bodies and verify trusted implementations](docs/architecture.svg)
+
+| Command | What it tells you |
+| --- | --- |
+| `pack` | Can Interlace read the declarations and package the source? |
+| `inspect` | Which functions and languages does a module declare? |
+| `check` | Would an update break an existing declaration? |
+| `verify` | Do the implementations agree on the inputs you supplied? |
+| `emit` | What source can you take into your own build? |
+
+We’re working on additional programming languages and compatibility layers. [Explore the roadmap](ROADMAP.md) or [try two examples inspired by GenesisY and Mush-Isle](docs/showcase.md).
+
+[Join the GenesisY Discord](https://discord.gg/YnmGYpyz5D) · **GenesisY – Extreme Solids**, formerly Create Station
+
+## Pack and export your own function
 
 Use the .NET 10 SDK from the repository root. The library and command-line tool have no external package dependencies. Run the checks with `dotnet run --project checks`.
 
@@ -40,7 +97,7 @@ dotnet run --project src/Interlace.Cli -- pack Labels 2 labels.interlace labels-
 dotnet run --project src/Interlace.Cli -- check labels.imodule labels-v2.imodule
 ```
 
-`check` requires the same module name and preserves existing function names, ordered parameter names and types, results and language targets. An update can add functions and tighten an agreement. The tool checks declarations only. Your compiler and tests must verify the code and compare the results.
+`check` requires the same module name and preserves existing function names, ordered parameter names and types, results and language targets. An update can add functions and tighten an agreement. Run `verify` on the new module with your original cases to check behavior too.
 
 ## Write a module
 
@@ -73,7 +130,7 @@ var rust = SourceEmitter.Emit(module, Language.Rust);
 
 ## Before sharing
 
-**An .imodule contains every implementation in plain text.** Keep private modules and exports outside public repositories. The checksum detects accidental changes. Anyone can recompute it. Review unfamiliar source before building it. The CLI reads and writes files locally and never runs the bodies. Use `inspect` to see declarations without printing the bodies. Review names before posting them in Discord.
+**An .imodule contains every implementation in plain text.** Keep private modules and exports outside public repositories. The checksum detects accidental changes. Anyone can recompute it. Review unfamiliar source before building it. Only `verify` runs the bodies. Omit `--show-values` to keep inputs and results out of the CLI report. Use `inspect` to see declarations without printing the bodies. Review names before posting them in Discord.
 
 ## License
 

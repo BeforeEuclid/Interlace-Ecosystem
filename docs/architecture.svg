@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 426" role="img" aria-labelledby="title description">
+  <title id="title">How Interlace modules work</title>
+  <desc id="description">Pack an .interlace file into an .imodule. Inspect its declarations, compare an update, emit selected source, or use verify to run trusted code on local test cases.</desc>
+  <rect width="780" height="426" rx="20" fill="#091126"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <rect x="32" y="29" width="258" height="86" rx="11" fill="#15274a"/>
+    <rect x="490" y="29" width="258" height="86" rx="11" fill="#144054"/>
+    <g text-anchor="middle" fill="#f4f8ff" font-weight="700" font-size="29">
+      <text x="161" y="65">.interlace</text>
+      <text x="619" y="65">.imodule</text>
+      <text x="390" y="62" fill="#50e4ff">pack</text>
+    </g>
+    <g font-size="22" fill="#c5d7f1" text-anchor="middle">
+      <text x="161" y="94">Source file</text>
+      <text x="619" y="94">All source included</text>
+    </g>
+    <path stroke="#50e4ff" stroke-width="3" fill="none" d="M311 80H466m-12-12 12 12-12 12"/>
+    <path d="M619 115v12q0 15-15 15H74q-16 0-16 16v209q0 8 8 8h23M58 186h31m-31 63h31m-31 63h31" fill="none" stroke="#5081b5" stroke-width="3"/>
+    <path fill="#6be8ff" d="M84 179l10 7-10 7Zm0 63 10 7-10 7Zm0 63 10 7-10 7Z"/>
+    <path fill="#ffa379" d="M84 368l10 7-10 7Z"/>
+    <path stroke="#20365b" d="M112 218h636m-636 63h636m-636 63h636"/>
+    <g fill="#6be8ff" font-weight="700" font-size="28">
+      <text x="112" y="195">inspect</text>
+      <text x="112" y="258">check</text>
+      <text x="112" y="321">emit</text>
+      <text x="112" y="384" fill="#ffa379">verify</text>
+    </g>
+    <g fill="#e5efff" font-size="25">
+      <text x="255" y="194">List declarations and language targets</text>
+      <text x="255" y="257">Find breaking declaration changes</text>
+      <text x="255" y="320">Export C#, C++ or Rust source</text>
+      <text x="255" y="383">Run trusted code and compare results</text>
+    </g>
+  </g>
+</svg>

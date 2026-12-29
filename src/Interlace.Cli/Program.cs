@@ -15,8 +15,10 @@ internal static class Program
         interlace inspect <file.imodule>
         interlace check <current.imodule> <candidate.imodule>
         interlace emit <file.imodule> <csharp|cpp|rust> <output.cs|output.hpp|output.rs>
+        interlace verify <file.interlace|file.imodule> <cases.json> --trust-code [--show-values]
 
         Output files must be new. Module files contain the source of every implementation.
+        Only verify compiles and runs code. Run it only on code you trust. It is not sandboxed.
         """;
 
     public static int Main(string[] args)
@@ -25,6 +27,19 @@ internal static class Program
         {
             switch (args)
             {
+                case ["--version"]:
+                    Console.WriteLine("interlace 0.2.0");
+                    break;
+                case ["verify", var file, var tests, "--trust-code", ..] when
+                    args.Length == 4 || args is [_, _, _, _, "--show-values"]:
+                    var subject = Path.GetExtension(file).Equals(".interlace", StringComparison.OrdinalIgnoreCase)
+                        ? Module.Create("Verification", 1, ReadSource(file)) : Load(file);
+                    using (var inputCases = Open(tests, ".json"))
+                        return Verification.Run(subject, inputCases, args.Length == 5);
+                case ["verify", ..]:
+                    Console.Error.WriteLine("Use verify <module> <cases.json> --trust-code [--show-values].");
+                    Console.Error.WriteLine("Verification compiles and runs all selected implementations with your account's permissions.");
+                    return 2;
                 case ["--help" or "-h"]:
                     Console.WriteLine(Help);
                     break;
@@ -69,17 +84,11 @@ internal static class Program
 
     private static void Describe(Module module)
     {
-        Console.WriteLine(JsonSerializer.Serialize(new
-        {
-            module.Name, module.Version, module.Sha256,
-            Functions = module.Functions.Select(f => new
-            {
-                f.Name,
-                Parameters = f.Parameters.Select(p => new { p.Name, Type = p.Type.ToString() }),
-                Result = f.Result.ToString(), f.Tolerance,
-                Languages = f.Implementations.Select(i => i.Language.ToString())
-            })
-        }));
+        var description = new ModuleDescription(module.Name, module.Version, module.Sha256,
+            module.Functions.Select(f => new FunctionDescription(f.Name,
+                f.Parameters.Select(p => new ParameterDescription(p.Name, p.Type.ToString())).ToArray(),
+                f.Result.ToString(), f.Tolerance, f.Implementations.Select(i => i.Language.ToString()).ToArray())).ToArray());
+        Console.WriteLine(JsonSerializer.Serialize(description, CliJson.Default.ModuleDescription));
     }
 
     private static FileStream Open(string path, string extension)
@@ -136,3 +145,10 @@ internal static class Program
         }
     }
 }
+
+internal sealed record ModuleDescription(string Name, int Version, string Sha256, FunctionDescription[] Functions);
+internal sealed record FunctionDescription(string Name, ParameterDescription[] Parameters, string Result, double? Tolerance, string[] Languages);
+internal sealed record ParameterDescription(string Name, string Type);
+
+[System.Text.Json.Serialization.JsonSerializable(typeof(ModuleDescription))]
+internal partial class CliJson : System.Text.Json.Serialization.JsonSerializerContext;
