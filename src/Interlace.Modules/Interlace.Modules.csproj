@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <Compile Include="Module.cs" />
+    <Compile Include="Agreement.cs" />
     <Compile Include="Declarations.cs" />
     <Compile Include="SourceEmitter.cs" />
   </ItemGroup>

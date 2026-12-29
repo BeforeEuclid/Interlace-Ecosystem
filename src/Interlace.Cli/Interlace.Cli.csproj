@@ -2,7 +2,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>interlace</AssemblyName>
-    <Version>0.3.0</Version>
+    <Version>0.4.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Program.cs" />
@@ -10,7 +10,9 @@
     <Compile Include="Exploration.cs" />
     <Compile Include="Results.cs" />
     <Compile Include="Workbench.cs" />
-    <Compile Include="Layout.cs" />
+    <ProjectReference Include="../Interlace.UI/Interlace.UI.csproj" />
+    <Compile Include="Designer.cs" />
+    <EmbeddedResource Include="Designer.html" LogicalName="Interlace.Designer.html" />
     <EmbeddedResource Include="Workbench.html" LogicalName="Interlace.Workbench.html" />
     <EmbeddedResource Include="Results.html" LogicalName="Interlace.Results.html" />
     <Compile Include="Runners.cs" />

@@ -4,20 +4,25 @@ using System.Text;
 using System.Text.Json;
 using Interlace.Modules;
 
-namespace Interlace.Cli;
+namespace Interlace.UI;
 
-internal sealed record FieldDescription(string Name, string Type, string? Label = null, string? Hint = null,
-    string? Unit = null, string? Control = null, string[]? Choices = null);
+public sealed record FieldDescription(string Name, string Type, string? Label = null, string? Hint = null,
+    string? Unit = null, string? Control = null, string[]? Choices = null, int? Span = null);
 
-internal sealed record FormDescription(string Name, FieldDescription[] Parameters, string Result, string[] Languages,
-    double Tolerance, string? Title = null, string? Action = null, string? Output = null, string? Hint = null);
+public sealed record FormDescription(string Name, FieldDescription[] Parameters, string Result, string[] Languages,
+    double Tolerance, string? Title = null, string? Action = null, string? Output = null, string? Hint = null,
+    string[]? Order = null, int? Columns = null);
 
-internal sealed record WorkbenchDescription(string Name, FormDescription[] Functions)
+public sealed record WorkbenchDescription(string Name, FormDescription[] Functions)
 {
-    private const int MaximumBytes = 256 * 1024;
+    public const int MaximumBytes = 256 * 1024;
 
-    internal static WorkbenchDescription Create(Module module, Stream? layout)
+    public static WorkbenchDescription Create(Module module, Stream? layout = null) => Create(module, layout, out _);
+
+    public static WorkbenchDescription Create(Module module, Stream? layout, out JsonElement documentRoot)
     {
+        ArgumentNullException.ThrowIfNull(module);
+        documentRoot = default;
         var agreements = module.Functions.Where(f => f.Tolerance.HasValue).ToArray();
         if (agreements.Length == 0)
             throw new InvalidDataException("The workbench needs at least one agree function.");
@@ -42,12 +47,13 @@ internal sealed record WorkbenchDescription(string Name, FormDescription[] Funct
             var result = new List<FormDescription>();
             foreach (var form in forms.EnumerateArray())
             {
-                CheckFields(form, "function", "title", "action", "output", "hint", "inputs");
+                CheckFields(form, "function", "title", "action", "output", "hint", "inputs", "order", "columns");
                 string? name = Optional(form, "function", 48);
                 if (name is null || !remaining.Remove(name, out var function))
                     throw new InvalidDataException("Each form must name a different agree function in the module.");
                 result.Add(Customize(Describe(function), form));
             }
+            documentRoot = root.Clone();
             return new(title, result.ToArray());
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or DecoderFallbackException)
@@ -59,11 +65,22 @@ internal sealed record WorkbenchDescription(string Name, FormDescription[] Funct
     private static FormDescription Describe(Function function) => new(function.Name,
         function.Parameters.Select(p => new FieldDescription(p.Name, p.Type.ToString().ToLowerInvariant())).ToArray(),
         function.Result.ToString().ToLowerInvariant(),
-        function.Implementations.Select(i => Verification.Name(i.Language)).ToArray(),
+        function.Implementations.Select(i => Agreement.Name(i.Language)).ToArray(),
         function.Tolerance!.Value);
 
     private static FormDescription Customize(FormDescription form, JsonElement layout)
     {
+        string[]? order = null;
+        if (layout.TryGetProperty("order", out var names))
+        {
+            if (names.ValueKind != JsonValueKind.Array || names.GetArrayLength() != form.Parameters.Length)
+                throw new InvalidDataException("List every parameter exactly once in the form order.");
+            var requiredNames = form.Parameters.Select(p => p.Name).ToHashSet(StringComparer.Ordinal);
+            order = names.EnumerateArray().Select(name => Text(name, "parameter name", 48)).ToArray();
+            if (!requiredNames.SetEquals(order))
+                throw new InvalidDataException("List every parameter exactly once in the form order.");
+        }
+
         if (layout.TryGetProperty("inputs", out var inputs))
         {
             if (inputs.ValueKind != JsonValueKind.Array)
@@ -74,7 +91,7 @@ internal sealed record WorkbenchDescription(string Name, FormDescription[] Funct
                 .ToDictionary(p => p.Name, p => p.index, StringComparer.Ordinal);
             foreach (var input in inputs.EnumerateArray())
             {
-                CheckFields(input, "parameter", "label", "hint", "unit", "control", "choices");
+                CheckFields(input, "parameter", "label", "hint", "unit", "control", "choices", "span");
                 string? name = Optional(input, "parameter", 48);
                 if (name is null || !remaining.Remove(name, out int index))
                     throw new InvalidDataException("Each input must name a distinct parameter of this function.");
@@ -87,7 +104,9 @@ internal sealed record WorkbenchDescription(string Name, FormDescription[] Funct
             Title = Optional(layout, "title", 96),
             Action = Optional(layout, "action", 48),
             Output = Optional(layout, "output", 96),
-            Hint = Optional(layout, "hint", 256)
+            Hint = Optional(layout, "hint", 256),
+            Order = order,
+            Columns = Width(layout, "columns")
         };
     }
 
@@ -126,8 +145,17 @@ internal sealed record WorkbenchDescription(string Name, FormDescription[] Funct
             Hint = Optional(input, "hint", 256),
             Control = control,
             Unit = unit,
-            Choices = choices
+            Choices = choices,
+            Span = Width(input, "span")
         };
+    }
+
+    private static int? Width(JsonElement item, string key)
+    {
+        if (!item.TryGetProperty(key, out var value)) return null;
+        if (value.ValueKind != JsonValueKind.Number || !value.TryGetInt32(out int width) || width is not (1 or 2))
+            throw new InvalidDataException($"Use 1 or 2 for {key}.");
+        return width;
     }
 
     private static void CheckFields(JsonElement item, params string[] allowed)

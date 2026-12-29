@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using Interlace.Modules;
+using static Interlace.Modules.Agreement;
 
 namespace Interlace.Cli;
 
@@ -112,48 +113,12 @@ internal static class Verification
             values.Skip(split).All(v => v.Value.Equals(values[split].Value));
     }
 
-    internal static string? Disagreement(List<(string Name, object Value)> values, double tolerance)
-    {
-        // Two answers can each match the first one and still disagree with each other.
-        List<string>? differences = null;
-        for (int i = 0; i < values.Count; i++)
-        for (int j = i + 1; j < values.Count; j++)
-        {
-            var a = values[i];
-            var b = values[j];
-            bool same = a.Value is double x && b.Value is double y
-                ? Within(x, y, tolerance) : a.Value.Equals(b.Value);
-            if (!same) (differences ??= []).Add($"{a.Name} vs {b.Name}");
-        }
-        if (differences is null) return null;
-        string reason = values[0].Value is double ? "Outside tolerance" : "Different answers";
-        return $"{reason} ({string.Join(", ", differences)}).";
-    }
-
-    private static bool Within(double x, double y, double tolerance)
-    {
-        double high = Math.Max(x, y), low = Math.Min(x, y);
-        double span = high - low;
-        if (span != tolerance) return span < tolerance;
-        // Recover the sign of any rounding at the inclusive boundary.
-        double larger = Math.Max(high, -low);
-        double smaller = Math.Min(high, -low);
-        return smaller <= span - larger;
-    }
-
     internal static string Display(object value) => value switch
     {
         string text => "\"" + JsonEncodedText.Encode(text).ToString() + "\"",
         bool flag => flag ? "true" : "false",
         double number => number.ToString("R", CultureInfo.InvariantCulture),
         _ => throw new InvalidDataException("Unknown verification value.")
-    };
-
-    internal static string Name(Language language) => language switch
-    {
-        Language.CSharp => "C#",
-        Language.Cpp => "C++",
-        _ => "Rust"
     };
 
     internal static object Decode(string? line, ValueKind kind, Language language, int index)

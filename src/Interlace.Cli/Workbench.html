@@ -101,7 +101,20 @@
     #type { font: 1.1rem var(--mono); color: var(--light); }
     .panes { display: grid; grid-template-columns: 1fr 1fr; }
     form, #results { padding: var(--pad); }
-    form { border-right: 1px solid var(--line); }
+    form { border-right: 1px solid var(--line); container-type: inline-size; }
+    .panes:where(:has(#fields[data-columns="2"])) { grid-template-columns: 3fr 2fr; }
+    #fields { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 1.25rem; }
+    .field[data-span="2"] { grid-column: 1 / -1; }
+    @container (min-width: 24rem) {
+      #fields[data-columns="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .preview main { padding: 0; max-width: none; }
+    .preview header, .preview aside { display: none; }
+    .preview .workspace { display: block; border: 0; border-radius: 0; }
+    .preview .field[data-selected] { outline: 2px solid var(--gold); outline-offset: .4rem; border-radius: .35rem; }
+    .preview .field[data-selected] :is(input, select, textarea) { border-color: var(--gold); }
+    .preview #run:disabled { cursor: not-allowed; }
+    #previewHint { margin-top: .6rem; }
     .field { margin-top: 1.2rem; }
     .field label { font-weight: 600; }
     .field input, .field textarea { font-family: var(--mono); }
@@ -109,9 +122,10 @@
     .unit { max-width: 40%; overflow-wrap: anywhere; color: var(--light); }
     .field .error { color: var(--fail); margin-top: .35rem; font-size: .95rem; }
     [aria-invalid="true"] { border-color: var(--fail); }
-    .choices { display: flex; gap: .6rem; }
+    .choices { display: flex; flex-wrap: wrap; gap: .6rem; }
+    .choices label { flex-basis: 5.5rem; }
     .choices label, .toggle {
-      flex: 1;
+      flex-grow: 1;
       display: flex;
       align-items: center;
       gap: .55rem;
@@ -239,6 +253,7 @@
               </button>
               <kbd id="shortcut" class="quiet">Ctrl + Enter</kbd>
             </div>
+            <p class="quiet" id="previewHint" hidden>Open a trusted session to run this form.</p>
           </fieldset>
         </form>
         <section id="results" aria-labelledby="resultsTitle">
@@ -272,6 +287,9 @@
 
 const byId = id => document.getElementById(id);
 const catalog = JSON.parse(byId("data").textContent);
+const preview = catalog === null;
+let trusted = !preview;
+let revision, previewKey, activeField;
 const search = byId("search");
 const list = byId("functions");
 const form = byId("form");
@@ -354,11 +372,11 @@ byId("browse").addEventListener("keydown", event => {
 
 function select(fn) {
   selected = fn;
-  if (!states.has(fn)) {
+  if (!states.has(fn.name)) {
     const draft = fn.parameters.map(p => p.type === "flag" ? false : p.control === "choice" ? null : "");
-    states.set(fn, { draft, status: "ready", accepted: null });
+    states.set(fn.name, { draft, status: "ready", accepted: null, signature: inputSignature(fn) });
   }
-  const state = states.get(fn);
+  const state = states.get(fn.name);
   if (state.status === "invalid") state.status = state.accepted ? "edited" : "ready";
   byId("title").hidden = !fn.title || fn.title === fn.name;
   byId("title").textContent = fn.title || "";
@@ -372,7 +390,13 @@ function select(fn) {
   byId("rule").textContent = fn.tolerance > 0 ? `Tolerance ${fn.tolerance}` : "Exact match";
   byId("noInputs").hidden = fn.parameters.length > 0;
   fields = fn.parameters.map((p, i) => makeField(p, i, state));
+  if (fn.order) {
+    const byName = new Map(fields.map(field => [fn.parameters[field.index].name, field]));
+    fields = fn.order.map(name => byName.get(name));
+  }
+  byId("fields").dataset.columns = fn.columns || 1;
   byId("fields").replaceChildren(...fields.map(field => field.root));
+  if (preview) markField(activeField);
   render(state);
 }
 
@@ -488,7 +512,17 @@ function makeField(parameter, index, state) {
   }
   if (hint) root.append(tip);
   if (type !== "flag") root.append(error);
-  return { root, control, error };
+  if (parameter.span === 2) root.dataset.span = "2";
+  if (preview) {
+    const pick = () => {
+      if (activeField === name) return;
+      markField(name);
+      window.parent.postMessage({ type: "select", revision, fn: selected.name, field: name }, location.origin);
+    };
+    root.addEventListener("focusin", pick);
+    root.addEventListener("click", pick);
+  }
+  return { root, control, error, index };
 }
 
 function literal(type, value) {
@@ -527,7 +561,7 @@ window.addEventListener("resize", allowScrolling);
 function render(state) {
   const { status, accepted, answers } = state;
   const messages = {
-    ready: ["Ready to run", "First run compiles locally."],
+    ready: trusted ? ["Ready to run", "First run compiles locally."] : ["Preview only", "You can try the inputs here."],
     edited: ["Inputs changed", "Run again to compare these inputs."],
     pending: ["Running locally…", "The first run includes compilation."],
     accepted: ["Answers agree", ""],
@@ -561,7 +595,7 @@ function render(state) {
 
 byId("restore").addEventListener("click", () => {
   if (pending) return;
-  const state = states.get(selected);
+  const state = states.get(selected.name);
   state.draft = state.accepted.inputs.slice();
   state.status = "edited";
   state.answers = null;
@@ -587,18 +621,20 @@ form.addEventListener("keydown", event => {
   if (event.key !== "Enter" || event.isComposing) return;
   if (event.metaKey || event.ctrlKey) {
     event.preventDefault();
-    if (!pending && !event.repeat) form.requestSubmit();
+    if (trusted && !pending && !event.repeat) form.requestSubmit();
   } else if (event.target.tagName === "INPUT") event.preventDefault();
 });
 
 form.addEventListener("submit", async event => {
   event.preventDefault();
-  if (pending || !selected) return;
+  if (!trusted || pending || !selected) return;
   const fn = selected;
-  const state = states.get(fn);
+  const state = states.get(fn.name);
   state.answers = null;
   let invalid;
-  const args = fields.map(({ control, error }, index) => {
+  // Validate in tab order and call the implementation in declaration order.
+  const args = new Array(fields.length);
+  for (const { control, error, index } of fields) {
     try {
       const parameter = fn.parameters[index];
       const value = state.draft[index];
@@ -606,14 +642,14 @@ form.addEventListener("submit", async event => {
         throw new Error("Enter a single line of text.");
       if (parameter.control === "choice" && !parameter.choices.includes(value))
         throw new Error("Choose an option.");
-      return literal(parameter.type, value);
+      args[index] = literal(parameter.type, value);
     } catch (problem) {
       error.textContent = problem.message;
       error.hidden = false;
       control.setAttribute("aria-invalid", "true");
       invalid ??= control;
     }
-  });
+  }
   if (invalid) {
     state.status = "invalid";
     render(state);
@@ -622,6 +658,11 @@ form.addEventListener("submit", async event => {
   }
 
   const request = { inputs: state.draft.slice(), call: `${fn.name}(${args.join(", ")})` };
+  const headers = { "Content-Type": "application/json", "X-Interlace-Request": "run" };
+  if (preview) {
+    headers["X-Interlace-Revision"] = revision;
+    request.controller = new AbortController();
+  }
   const previousFocus = document.activeElement;
   pending = request;
   byId("controls").disabled = byId("picker").disabled = true;
@@ -636,7 +677,8 @@ form.addEventListener("submit", async event => {
       credentials: "omit",
       redirect: "error",
       referrerPolicy: "origin",
-      headers: { "Content-Type": "application/json", "X-Interlace-Request": "run" },
+      headers,
+      signal: request.controller?.signal,
       body: `{"function":${JSON.stringify(fn.name)},"args":[${args.join(",")}]}`
     });
     const data = await response.json();
@@ -659,15 +701,77 @@ form.addEventListener("submit", async event => {
       pending = null;
       byId("controls").disabled = byId("picker").disabled = false;
       byId("action").textContent = selected.action || "Run";
-      render(states.get(selected));
+      render(states.get(selected.name));
       if (document.activeElement === document.body) previousFocus?.focus({ preventScroll: true });
     }
   }
 });
 
-byId("module").textContent = catalog.name;
+function inputSignature(fn) {
+  return JSON.stringify([fn.result, fn.tolerance, fn.languages,
+    fn.parameters.map(p => [p.name, p.type, p.type === "text" ? p.control || p.type : null, p.choices])]);
+}
+
+function markField(name) {
+  activeField = name;
+  for (const field of fields)
+    field.root.toggleAttribute("data-selected", selected.parameters[field.index].name === name);
+}
+
+function previewForm(event) {
+  const { data } = event;
+  if (event.source !== window.parent || event.origin !== location.origin || data?.type !== "preview") return;
+  if (!Array.isArray(data.schema?.functions) || typeof data.revision !== "string" || !data.revision) return;
+  const fn = data.schema.functions.find(item => item.name === data.fn);
+  if (!fn) return;
+
+  const nextKey = JSON.stringify(fn);
+  const canRun = data.trusted === true;
+  const changed = canRun !== trusted || previewKey !== nextKey;
+  if (changed || revision !== data.revision) {
+    const rebuild = changed || pending !== null;
+    if (pending) {
+      states.get(selected.name).status = "edited";
+      pending.controller.abort();
+      pending = null;
+      byId("controls").disabled = byId("picker").disabled = false;
+    }
+
+    // Keep drafts across cosmetic edits, but discard inputs bound to a different control or signature.
+    if (trusted && !canRun) states.clear();
+    const available = new Map(data.schema.functions.map(item => [item.name, item]));
+    for (const [name, state] of states) {
+      const current = available.get(name);
+      if (!current || inputSignature(current) !== state.signature) states.delete(name);
+    }
+
+    revision = data.revision;
+    trusted = canRun;
+    previewKey = nextKey;
+    byId("work").hidden = false;
+    byId("run").disabled = !trusted;
+    byId("shortcut").hidden = !trusted;
+    byId("previewHint").hidden = trusted;
+    if (rebuild) select(fn);
+  }
+  const reveal = data.field && activeField !== data.field;
+  markField(data.field);
+  if (reveal) {
+    const field = fields.find(item => selected.parameters[item.index].name === activeField);
+    field?.root.scrollIntoView({ block: "nearest" });
+  }
+}
+
 if (/Mac|iPhone|iPad/.test(navigator.platform)) byId("shortcut").textContent = "⌘ + Return";
-if (catalog.functions.length) {
+if (preview) {
+  document.body.classList.add("preview");
+  byId("work").hidden = true;
+  if (window.parent !== window) {
+    window.addEventListener("message", previewForm);
+    window.parent.postMessage({ type: "ready" }, location.origin);
+  }
+} else if (catalog.functions.length) {
+  byId("module").textContent = catalog.name;
   select(catalog.functions[0]);
   searchFunctions();
 } else {

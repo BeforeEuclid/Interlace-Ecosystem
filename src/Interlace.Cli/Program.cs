@@ -16,13 +16,15 @@ internal static class Program
         interlace check <current.imodule> <candidate.imodule>
         interlace emit <file.imodule> <csharp|cpp|rust> <output.cs|output.hpp|output.rs>
         interlace ui <file.interlace|file.imodule> --trust-code [--layout <file.json>]
+        interlace design <file.interlace|file.imodule> [--layout <file.json>] [--trust-code]
         interlace verify <file.interlace|file.imodule> <cases.json> --trust-code
             [--explore <1..512>] [--save-cases <new.json>] [--baseline <earlier.imodule>]
             [--report <new.html>] [--show-values]
 
         Output files must be new. Module files contain the source of every implementation.
-        Both ui and verify run trusted code with your permissions. There is no sandbox.
-        ui serves a local form for this module until you press Ctrl+C. Keep the URL private.
+        design edits layouts without running code. Add --trust-code to run the preview.
+        --trust-code allows code to run with your permissions. There is no sandbox.
+        Keep local addresses private. Press Ctrl+C to stop ui or design.
         --explore tries additional inputs. Use only on functions safe to call with new inputs.
         --save-cases requires --explore and writes the actual inputs and supplied answers.
         --baseline runs both versions of a packed module. Review both before you trust them.
@@ -36,14 +38,12 @@ internal static class Program
             switch (args)
             {
                 case ["--version"]:
-                    Console.WriteLine("interlace 0.3.0");
+                    Console.WriteLine("interlace 0.4.0");
                     break;
+                case ["design", var file, .. var flags] when DesignOptions.Parse(flags) is { } design:
+                    return Workbench.Run(ReadSubject(file), design.Layout, design.Trusted, designer: true);
                 case ["ui", var file, "--trust-code", .. var extra] when extra is [] or ["--layout", _]:
-                    var workspace = ReadSubject(file);
-                    WorkbenchDescription layout;
-                    using (var stream = extra.Length == 0 ? null : Open(extra[1], ".json"))
-                        layout = WorkbenchDescription.Create(workspace, stream);
-                    return Workbench.Run(workspace, layout);
+                    return Workbench.Run(ReadSubject(file), extra.Length == 0 ? null : extra[1], trusted: true, designer: false);
                 case ["verify", var file, var tests, "--trust-code", .. var flags]
                     when VerificationOptions.Parse(flags) is { } options:
                     if (options.Report is { } report) CheckNewFile(report, ".html");
@@ -115,7 +115,7 @@ internal static class Program
         Console.WriteLine(JsonSerializer.Serialize(description, CliJson.Default.ModuleDescription));
     }
 
-    private static FileStream Open(string path, string extension)
+    internal static FileStream Open(string path, string extension)
     {
         CheckExtension(path, extension);
         if ((File.GetAttributes(path) & (FileAttributes.ReparsePoint | FileAttributes.Directory)) != 0)

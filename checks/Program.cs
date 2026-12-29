@@ -128,6 +128,7 @@ Reject("no matching implementation", () => SourceEmitter.Emit(Make(Echo), Langua
 Reject("unknown target", () => SourceEmitter.Emit(Make(Echo), (Language)99));
 Reject("reserved target name", () => SourceEmitter.Emit(Make(Echo.Replace("echo", "self")), Language.Rust));
 
+UiChecks.Run(Check);
 Console.WriteLine($"{passed} passed, {failed} failed.");
 return failed == 0 ? 0 : 1;
 

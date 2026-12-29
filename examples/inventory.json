@@ -4,6 +4,7 @@
     {
       "function": "ready",
       "title": "Do we have enough?",
+      "columns": 2,
       "action": "Check stock",
       "output": "Ready to ship",
       "inputs": [
@@ -14,6 +15,7 @@
     {
       "function": "remaining",
       "title": "Shortfall",
+      "columns": 2,
       "hint": "A fully stocked order has a shortfall of zero.",
       "action": "Check order",
       "output": "Items still needed",
@@ -25,11 +27,12 @@
     {
       "function": "badge",
       "title": "Packing label",
+      "columns": 2,
       "action": "Preview label",
       "output": "Handling text",
       "inputs": [
         { "parameter": "label", "label": "Handling", "control": "choice", "choices": ["Fragile", "Keep dry", "This side up"] },
-        { "parameter": "enabled", "label": "Include handling instructions", "control": "toggle" }
+        { "parameter": "enabled", "label": "Include handling instructions", "control": "toggle", "span": 2 }
       ]
     }
   ]

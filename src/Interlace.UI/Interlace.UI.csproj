@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <Compile Include="Layout.cs" />
+    <Compile Include="FormBinding.cs" />
+    <ProjectReference Include="../Interlace.Modules/Interlace.Modules.csproj" />
+  </ItemGroup>
+</Project>

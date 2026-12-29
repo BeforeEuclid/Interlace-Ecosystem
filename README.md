@@ -12,9 +12,21 @@ Here we took the `=` out of `>=` in Rust. At nine and eleven mushrooms, all thre
 
 [Download v0.2.0 for Windows x64](https://github.com/BeforeEuclid/Interlace-Ecosystem/raw/refs/heads/downloads/Interlace-0.2.0-win-x64.zip) · [Benchmarks](benchmarks/README.md) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
 
+## Design a form without running the code
+
+In the **0.4.0 source build**, open the [visual designer](docs/designer.md) from the repository root with the .NET 10 SDK.
+
+```sh
+dotnet run --project src/Interlace.Cli -- design examples/threshold.interlace --layout examples/inventory.json
+```
+
+Open the local address in the terminal. Try dragging **Order size** above **In stock**. Switch between **Desktop** and **Phone** to see how the fields fit. Choose **Download JSON** to keep the layout. The function still receives `count` first.
+
+The designer uses [Interlace.UI](docs/designer.md#use-the-binding-in-your-app). You can use the same .NET library in your own interface to validate inputs and keep a delayed result from replacing a newer one.
+
 ## Try your function in a form
 
-The **0.3.0 source build** includes Interlace Workbench. Give it an `agree` declaration and it builds a form with a field for each argument. Change an input, run the implementations and compare their answers side by side.
+Give Interlace Workbench an `agree` declaration and it builds a form with a field for each argument. Change an input, run the implementations and compare their answers side by side.
 
 Review [the example](examples/threshold.interlace) first. **Run only code you trust.** It runs on your computer with your permissions. Set up the [local compilers](docs/verification.md#tools-and-results) and run this from the repository root.
 
@@ -71,7 +83,7 @@ Put the `=` back and run it again. You should see `7/7 cases passed. 21 implemen
 
 ## What if you forgot to test ten?
 
-The **0.3.0 source build** can try nearby inputs. The v0.2.0 download above supports the original seven-case example.
+The source build can try nearby inputs. The v0.2.0 download above supports the original seven-case example.
 
 For a quick experiment, save a copy of `examples/cases.json` as `six.json` in the repository root and remove the line with `[10, 10]`. Repeat the Rust edit above. From the repository root, run these commands on the reviewed example.
 
@@ -167,7 +179,7 @@ var rust = SourceEmitter.Emit(module, Language.Rust);
 
 ## Before sharing
 
-**An .imodule contains every implementation in plain text.** Keep private modules and exports outside public repositories. The checksum detects accidental changes. Anyone can recompute it. Review unfamiliar source before building it. Both `verify` and `ui` run the bodies. Workbench shows the inputs and results locally. Omit `--show-values` to keep them out of verification reports. Use `inspect` to see declarations without printing the bodies. Review names before posting them in Discord.
+**An .imodule contains every implementation in plain text.** Keep private modules and exports outside public repositories. The checksum detects accidental changes. Anyone can recompute it. Review unfamiliar source before building it. The `--trust-code` option enables execution in `verify`, `ui` and `design`. Workbench shows the inputs and results locally. Omit `--show-values` to keep them out of verification reports. Use `inspect` to see declarations without printing the bodies. Review names, labels and choices before sharing layouts.
 
 ## License
 

@@ -4,6 +4,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Program.cs" />
+    <Compile Include="UiChecks.cs" />
+    <ProjectReference Include="../src/Interlace.UI/Interlace.UI.csproj" />
     <ProjectReference Include="../src/Interlace.Modules/Interlace.Modules.csproj" />
   </ItemGroup>
 </Project>

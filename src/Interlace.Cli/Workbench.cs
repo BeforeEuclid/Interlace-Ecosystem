@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Interlace.Modules;
+using Interlace.UI;
 
 namespace Interlace.Cli;
 
@@ -22,29 +23,37 @@ internal sealed class Workbench
 {
     private readonly Module module;
     private readonly Dictionary<string, Function> functions;
-    private readonly Dictionary<string, FormDescription> forms;
+    private Dictionary<string, FormBinding> forms;
+    private readonly Designer? designer;
+    private readonly bool trusted;
     private readonly Dictionary<Language, Toolchain.Runner> runners = [];
     private readonly string path = $"/{Convert.ToHexString(RandomNumberGenerator.GetBytes(24))}/";
     private readonly byte[] html;
 
-    private Workbench(Module module, WorkbenchDescription schema)
+    private Workbench(Module module, WorkbenchDescription schema, Designer? designer, bool trusted)
     {
         this.module = module;
-        forms = schema.Functions.ToDictionary(f => f.Name);
-        functions = module.Functions.Where(f => f.Tolerance.HasValue && forms.ContainsKey(f.Name)).ToDictionary(f => f.Name);
-
-        using var stream = typeof(Workbench).Assembly.GetManifestResourceStream("Interlace.Workbench.html")
-            ?? throw new InvalidDataException("The workbench template is missing.");
-        using var reader = new StreamReader(stream);
-        string json = JsonSerializer.Serialize(schema, WorkbenchJson.Default.WorkbenchDescription);
-        html = Encoding.UTF8.GetBytes(reader.ReadToEnd().Replace("__INTERLACE_UI__", json, StringComparison.Ordinal));
+        this.designer = designer;
+        this.trusted = trusted;
+        forms = Bind(schema);
+        functions = module.Functions.Where(f => f.Tolerance.HasValue).ToDictionary(f => f.Name);
+        string json = designer is null ? JsonSerializer.Serialize(schema, WorkbenchJson.Default.WorkbenchDescription) : "null";
+        html = LocalPage.Render("Workbench", "__INTERLACE_UI__", json);
     }
 
-    internal static int Run(Module module, WorkbenchDescription schema)
+    private static Dictionary<string, FormBinding> Bind(WorkbenchDescription schema) =>
+        schema.Functions.ToDictionary(f => f.Name, f => new FormBinding(f));
+
+    internal static int Run(Module module, string? layout, bool trusted, bool designer)
     {
+        WorkbenchDescription schema;
+        JsonElement document;
+        using (var file = layout is null ? null : Program.Open(layout, ".json"))
+            schema = WorkbenchDescription.Create(module, file, out document);
+        var editor = designer ? new Designer(module, document, trusted) : null;
         try
         {
-            return new Workbench(module, schema).Serve().GetAwaiter().GetResult();
+            return new Workbench(module, schema, editor, trusted).Serve().GetAwaiter().GetResult();
         }
         catch (HttpListenerException)
         {
@@ -85,6 +94,8 @@ internal sealed class Workbench
         Console.CancelKeyPress += EndSession;
         try
         {
+            if (designer is not null)
+                Console.WriteLine(trusted ? "Designer with local execution enabled." : "Designer only. Code execution is disabled.");
             Console.WriteLine("Open this address on this computer. Keep it private.");
             Console.WriteLine(origin + path);
             Console.WriteLine("Press Ctrl+C or type stop to finish.");
@@ -109,8 +120,11 @@ internal sealed class Workbench
                     response.Headers["Cache-Control"] = "no-store";
                     response.Headers["Referrer-Policy"] = "no-referrer";
                     response.Headers["X-Content-Type-Options"] = "nosniff";
+                    bool preview = designer is not null && context.Request.RawUrl == path + "preview";
+                    string framing = preview ? "frame-ancestors 'self'" : "frame-ancestors 'none'";
+                    if (designer is not null && !preview) framing += "; frame-src 'self'";
                     response.Headers["Content-Security-Policy"] = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; " +
-                        "script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'";
+                        "script-src 'unsafe-inline'; connect-src 'self'; form-action 'none'; base-uri 'none'; " + framing;
                     byte[] data = await Handle(context.Request, response, origin, stop.Token);
                     response.ContentLength64 = data.Length;
                     await response.OutputStream.WriteAsync(data, stop.Token);
@@ -154,35 +168,56 @@ internal sealed class Workbench
         if (request.RawUrl == path && request.HttpMethod == "GET")
         {
             response.ContentType = "text/html; charset=utf-8";
+            return designer?.Render() ?? html;
+        }
+        if (designer is not null && request.RawUrl == path + "preview" && request.HttpMethod == "GET")
+        {
+            response.ContentType = "text/html; charset=utf-8";
             return html;
         }
-        if (request.RawUrl != path + "run") return Error(404, "Unknown workbench address.");
-        if (request.HttpMethod != "POST") return Error(405, "Use the run button.");
-        if (request.Headers["Origin"] != origin || request.Headers["X-Interlace-Request"] != "run")
+        bool update = designer is not null && request.RawUrl == path + "layout";
+        if (!update && request.RawUrl != path + "run") return Error(404, "Unknown workbench address.");
+        if (request.HttpMethod != "POST") return Error(405, "Use the workbench controls.");
+        if (request.Headers["Origin"] != origin || request.Headers["X-Interlace-Request"] != (update ? "layout" : "run"))
             return Error(403, "Open the workbench from the address in the terminal.");
+        if (!update && !trusted)
+            return Error(403, "This session is for design only.");
+        if (!update && designer is not null && (designer.Revision is null ||
+            request.Headers["X-Interlace-Revision"] != designer.Revision))
+            return Error(409, "The layout changed. Refresh the preview before running.");
         if (!string.Equals(request.ContentType?.Split(';')[0].Trim(), "application/json", StringComparison.OrdinalIgnoreCase))
             return Error(415, "Use JSON for the inputs.");
+        if (update && request.ContentLength64 > WorkbenchDescription.MaximumBytes)
+            return Error(413, "Use a layout up to 256 KiB.");
         if (request.ContentLength64 is < 1 or > 1048576) return Error(413, "Use up to 1 MiB of input.");
 
         VerificationCase test;
+        FormBinding binding;
+        FormCall call;
         try
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stop);
             timeout.CancelAfter(TimeSpan.FromSeconds(5));
             byte[] body = new byte[request.ContentLength64];
             await request.InputStream.ReadExactlyAsync(body, timeout.Token);
+            if (update)
+            {
+                try
+                {
+                    var applied = designer!.Apply(body);
+                    forms = Bind(applied.Schema);
+                    return JsonSerializer.SerializeToUtf8Bytes(applied, DesignJson.Default.LayoutUpdate);
+                }
+                catch (InvalidDataException ex) { return Error(400, ex.Message); }
+            }
             using var json = JsonDocument.Parse(body, new JsonDocumentOptions { MaxDepth = 2, AllowDuplicateProperties = false });
             test = Verification.ReadCase(functions, json.RootElement, 1);
             if (test.Expected is not null) return Error(400, "Enter only the function and its arguments.");
-            var fields = forms[test.Function.Name].Parameters;
-            for (int i = 0; i < fields.Length; i++)
-            {
-                if (test.Arguments[i] is not string text) continue;
-                if (fields[i].Choices is { } choices && !choices.Contains(text, StringComparer.Ordinal))
-                    return Error(400, "Choose one of the listed values.");
-                if (fields[i].Control == "line" && text.AsSpan().IndexOfAny("\r\n\u0085\u2028\u2029") >= 0)
-                    return Error(400, "Enter a single line of text.");
-            }
+            if (!forms.TryGetValue(test.Function.Name, out var selected))
+                return Error(400, "Choose a function in this layout.");
+            binding = selected;
+            var inputs = test.Function.Parameters.Zip(test.Arguments).ToDictionary(p => p.First.Name, p => p.Second);
+            call = binding.Begin(inputs);
         }
         catch (OperationCanceledException) when (!stop.IsCancellationRequested) { return Error(408, "Input timed out."); }
         catch (Exception ex) when (ex is InvalidDataException or JsonException or InvalidOperationException)
@@ -192,16 +227,17 @@ internal sealed class Workbench
 
         try
         {
-            return JsonSerializer.SerializeToUtf8Bytes(Invoke(test, stop), WorkbenchJson.Default.FormResult);
+            return JsonSerializer.SerializeToUtf8Bytes(Invoke(test.Function, binding, call, stop), WorkbenchJson.Default.FormResult);
         }
         catch (InvalidDataException ex) when (!stop.IsCancellationRequested) { return Error(422, ex.Message); }
+        finally { binding.Invalidate(); }
     }
 
-    private FormResult Invoke(VerificationCase test, CancellationToken stop)
+    private FormResult Invoke(Function function, FormBinding binding, FormCall call, CancellationToken stop)
     {
-        string input = Encode(test);
-        var values = new List<(string Name, object Value)>();
-        foreach (var implementation in test.Function.Implementations)
+        string input = Encode(function.Name, call.Arguments);
+        var values = new Dictionary<string, object>();
+        foreach (var implementation in function.Implementations)
         {
             stop.ThrowIfCancellationRequested();
             var language = implementation.Language;
@@ -211,21 +247,21 @@ internal sealed class Workbench
                 runners.Add(language, runner);
             }
             using var output = new StringReader(runner.Invoke(input, stop));
-            var value = Verification.Decode(output.ReadLine(), test.Function.Result, language, 1);
+            var value = Verification.Decode(output.ReadLine(), function.Result, language, 1);
             if (output.ReadLine() is not null)
                 throw new InvalidDataException("Unexpected output. Reserve stdout for Interlace.");
-            values.Add((Verification.Name(language), value));
+            values.Add(Agreement.Name(language), value);
         }
 
-        string? diagnosis = Verification.Disagreement(values, test.Function.Tolerance!.Value);
-        return new FormResult(diagnosis is null,
-            values.Select(v => new Answer(v.Name, Verification.Display(v.Value))).ToArray(), diagnosis);
+        var result = binding.Complete(call, values);
+        return new FormResult(result.Accepted,
+            values.Select(v => new Answer(v.Key, Verification.Display(v.Value))).ToArray(), result.Diagnosis);
     }
 
-    private static string Encode(VerificationCase test)
+    private static string Encode(string function, IReadOnlyList<object> arguments)
     {
-        var input = new StringBuilder(test.Function.Name).Append('\n');
-        foreach (object argument in test.Arguments)
+        var input = new StringBuilder(function).Append('\n');
+        foreach (object argument in arguments)
         {
             input.Append(argument switch
             {

@@ -10,7 +10,7 @@ interlace verify threshold.imodule examples/cases.json --trust-code
 
 ## Workbench
 
-In 0.3.0, start a local session with `interlace ui path/to/your.imodule --trust-code`. You can also pass an editable `.interlace` file. Both `ui` and `verify` run code with your permissions. Review every implementation and helper first. Use functions without side effects. Interlace cannot undo a file write or a network request.
+Start a local session with `interlace ui path/to/your.imodule --trust-code`. You can also pass an editable `.interlace` file. Both `ui` and `verify` run code with your permissions. Review every implementation and helper first. Use functions without side effects. Interlace cannot undo a file write or a network request.
 
 1. Open the printed address in a browser on the same computer. Keep this address private. Anyone on that computer with the full address can use the form while the session is open.
 2. Pick an `agree` function. Enter numbers using a decimal point, choose true or false for flags, or enter text. Use the arrow keys in the list and **Ctrl+Enter** to run from an input (**⌘+Return** on Mac).
@@ -21,7 +21,7 @@ The CLI reads one module at startup and serves a Graphite page over loopback. Th
 
 ## Design a form
 
-Pair the same module with different layouts. Save this as `stock.json` in the repository root.
+Pair the same module with different layouts. Use the [visual designer](designer.md) or save this as `stock.json` in the repository root.
 
 ```json
 {
@@ -46,7 +46,9 @@ Run `interlace ui examples/threshold.interlace --trust-code --layout stock.json`
 - List the forms in navigation order. Each `function` must match a different `agree` name exactly. All implementations and helpers in the module still need review.
 - Each entry in `inputs` customizes an existing `parameter`. Omitted inputs retain their original controls. The function declaration sets the argument order.
 - Use `control` to choose `text` (multiline), `line` or `choice` for a text input. A choice needs a `choices` array of distinct strings. A flag accepts `flag` (two radio buttons) or `toggle` (checkbox). A `number` can show a `unit`. The unit is a label and never converts or rounds a value.
-- You can add a `hint` to a form or an input. Each layout is a UTF-8 JSON file up to 256 KiB. Unknown fields and duplicate names are rejected. Restart the session after editing.
+- Set `columns` to 1 or 2 on the form. In a two-column form, give an input `"span": 2` to use the whole row. Narrow screens stack the fields.
+- To set display and tab order, add `"order": ["minimum", "count"]` to the form. Include every parameter once. Calls keep the original argument order.
+- You can add a `hint` to a form or an input. Each layout is a UTF-8 JSON file up to 256 KiB. Unknown fields and duplicate names are rejected. Restart Workbench after editing the file.
 
 Layout text must fit on one line and contain at least one visible character. Titles, input labels and output labels allow up to 96 Unicode scalar values. Action labels allow 48, units 24 and hints 256. A menu can have 1 to 64 choices of up to 128 scalar values each.
 
