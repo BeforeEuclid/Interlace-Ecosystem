@@ -13,34 +13,117 @@ internal static class Runners
     {
         string exports = SourceEmitter.Emit(module, language);
         var calls = new StringBuilder();
+        string indent = language == Language.CSharp ? "        " : "    ";
         foreach (var test in cases)
         {
             string arguments = string.Join(", ", test.Arguments.Select(value => Argument(value, language)));
-            string call = $"{test.Function.Name}({arguments})";
-            string statement = language switch
+            calls.Append(indent).Append(Statement(test.Function, arguments, language)).Append('\n');
+        }
+        return Runner(exports, language, calls);
+    }
+
+    internal static string EmitInteractive(Module module, Language language)
+    {
+        string exports = SourceEmitter.Emit(module, language);
+        // Buffer the request first. C++ can evaluate function arguments in any order.
+        var calls = new StringBuilder().AppendLine(language switch
+        {
+            Language.CSharp => """
+                        var lines = new System.Collections.Generic.List<string>();
+                        while (Console.ReadLine() is string line) lines.Add(line);
+                """,
+            Language.Cpp => """
+                    std::vector<std::string> lines;
+                    for (std::string line; std::getline(std::cin, line); ) lines.push_back(line);
+                    [[maybe_unused]] auto read_text = [](const std::string& line) {
+                        std::string value;
+                        for (std::size_t i = 1; i < line.size(); i += 2)
+                            value.push_back(static_cast<char>(std::stoul(line.substr(i, 2), nullptr, 16)));
+                        return value;
+                    };
+                """,
+            Language.Rust => """
+                    use std::io::BufRead;
+                    let lines: Vec<String> = std::io::stdin().lock().lines().map(Result::unwrap).collect();
+                    let _read_text = |line: &str| {
+                        let bytes = (1..line.len()).step_by(2)
+                            .map(|i| u8::from_str_radix(&line[i..i + 2], 16).unwrap()).collect();
+                        String::from_utf8(bytes).unwrap()
+                    };
+                """,
+            _ => throw new InvalidDataException("Unknown implementation language.")
+        });
+
+        foreach (var function in module.Functions)
+        {
+            if (function.Tolerance is null || !function.Implementations.Any(body => body.Language == language))
+                continue;
+
+            string arguments = string.Join(", ",
+                function.Parameters.Select((p, i) => ReadArgument(p.Type, i + 1, language)));
+            string statement = Statement(function, arguments, language);
+            string match = $"== {function.Parameters.Count + 1} && lines[0] == \"{function.Name}\"";
+            calls.AppendLine(language switch
             {
-                Language.CSharp => $"        Write(InterlaceExports.{call});",
-                Language.Cpp => $"    write_result(interlace_exports::{call});",
-                Language.Rust => test.Function.Result switch
-                {
-                    ValueKind.Number => $"    println!(\"N{{:016X}}\", exports::{call}.to_bits());",
-                    ValueKind.Text => $"    write_text(exports::{call});",
-                    ValueKind.Flag => $"    println!(\"F{{}}\", u8::from(exports::{call}));",
-                    _ => throw new InvalidDataException("Unknown result type.")
-                },
+                Language.CSharp => $"        if (lines.Count {match}) {{ {statement} return; }}",
+                Language.Cpp => $"    if (lines.size() {match}) {{ {statement} return 0; }}",
+                Language.Rust => $"    if lines.len() {match} {{ {statement} return; }}",
                 _ => throw new InvalidDataException("Unknown implementation language.")
-            };
-            calls.Append(statement).Append('\n');
+            });
         }
 
+        calls.AppendLine(language switch
+        {
+            Language.CSharp => "        Environment.ExitCode = 1;",
+            Language.Cpp => "    return 1;",
+            Language.Rust => "    std::process::exit(1);",
+            _ => throw new InvalidDataException("Unknown implementation language.")
+        });
+        string source = Runner(exports, language, calls);
+        return language == Language.Cpp ? "#include <iostream>\n#include <vector>\n" + source : source;
+    }
+
+    private static string ReadArgument(ValueKind kind, int index, Language language)
+    {
+        string line = $"lines[{index}]";
+        return (kind, language) switch
+        {
+            (ValueKind.Flag, _) => $"{line} == \"F1\"",
+            (ValueKind.Number, Language.CSharp) => $"BitConverter.UInt64BitsToDouble(Convert.ToUInt64({line}[1..], 16))",
+            (ValueKind.Number, Language.Cpp) => $"from_bits(std::stoull({line}.substr(1), nullptr, 16))",
+            (ValueKind.Number, Language.Rust) => $"f64::from_bits(u64::from_str_radix(&{line}[1..], 16).unwrap())",
+            (ValueKind.Text, Language.CSharp) => $"Utf8.GetString(Convert.FromHexString({line}.AsSpan(1)))",
+            (ValueKind.Text, Language.Cpp) => $"read_text({line})",
+            (ValueKind.Text, Language.Rust) => $"_read_text(&{line})",
+            _ => throw new InvalidDataException("Unknown input type or language.")
+        };
+    }
+
+    private static string Statement(Function function, string arguments, Language language)
+    {
+        string call = $"{function.Name}({arguments})";
         return language switch
         {
-            Language.CSharp => CSharp(exports, calls),
-            Language.Cpp => Cpp(exports, calls),
-            Language.Rust => Rust(exports, calls),
+            Language.CSharp => $"Write(InterlaceExports.{call});",
+            Language.Cpp => $"write_result(interlace_exports::{call});",
+            Language.Rust => function.Result switch
+            {
+                ValueKind.Number => $"println!(\"N{{:016X}}\", exports::{call}.to_bits());",
+                ValueKind.Text => $"write_text(exports::{call});",
+                ValueKind.Flag => $"println!(\"F{{}}\", u8::from(exports::{call}));",
+                _ => throw new InvalidDataException("Unknown result type.")
+            },
             _ => throw new InvalidDataException("Unknown implementation language.")
         };
     }
+
+    private static string Runner(string exports, Language language, StringBuilder calls) => language switch
+    {
+        Language.CSharp => CSharp(exports, calls),
+        Language.Cpp => Cpp(exports, calls),
+        Language.Rust => Rust(exports, calls),
+        _ => throw new InvalidDataException("Unknown implementation language.")
+    };
 
     private static string Argument(object value, Language language)
     {

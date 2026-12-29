@@ -2,11 +2,17 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>interlace</AssemblyName>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Program.cs" />
     <Compile Include="Verification.cs" />
+    <Compile Include="Exploration.cs" />
+    <Compile Include="Results.cs" />
+    <Compile Include="Workbench.cs" />
+    <Compile Include="Layout.cs" />
+    <EmbeddedResource Include="Workbench.html" LogicalName="Interlace.Workbench.html" />
+    <EmbeddedResource Include="Results.html" LogicalName="Interlace.Results.html" />
     <Compile Include="Runners.cs" />
     <Compile Include="Toolchain.cs" />
     <ProjectReference Include="../Interlace.Modules/Interlace.Modules.csproj" />

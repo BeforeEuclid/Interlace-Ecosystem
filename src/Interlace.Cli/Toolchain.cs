@@ -26,22 +26,53 @@ internal static class Toolchain
 
     internal static string Run(Language language, string source)
     {
+        using var runner = Build(language, source);
+        return runner.Invoke();
+    }
+
+    internal sealed class Runner(DirectoryInfo directory, Language language, string tool, params string[] arguments) : IDisposable
+    {
+        internal string Invoke(string? input = null, CancellationToken stop = default)
+        {
+            try
+            {
+                CheckDirectory(directory);
+                return Execute(directory.FullName, language, false, tool, input, stop, arguments);
+            }
+            catch (Exception ex) when (ToolError(ex))
+            {
+                throw Unavailable(language, ex);
+            }
+        }
+
+        public void Dispose() => CleanUp(directory);
+    }
+
+    private static bool ToolError(Exception ex) =>
+        ex is IOException or UnauthorizedAccessException or Win32Exception or InvalidOperationException;
+
+    private static InvalidDataException Unavailable(Language language, Exception ex) =>
+        new($"Could not verify {language} ({ex.GetType().Name} {ex.HResult:X8}). Check the toolchain and temporary directory permissions.");
+
+    internal static Runner Build(Language language, string source, CancellationToken stop = default)
+    {
         try
         {
             var directory = Directory.CreateTempSubdirectory("interlace-");
             try
             {
                 CheckDirectory(directory);
-                return CompileAndRun(language, source, directory.FullName);
+                return BuildRunner(language, source, directory, stop);
             }
-            finally
+            catch
             {
                 CleanUp(directory);
+                throw;
             }
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception or InvalidOperationException)
+        catch (Exception ex) when (ToolError(ex))
         {
-            throw new InvalidDataException($"Could not verify {language} ({ex.GetType().Name} {ex.HResult:X8}). Check the toolchain and temporary directory permissions.");
+            throw Unavailable(language, ex);
         }
     }
 
@@ -58,7 +89,8 @@ internal static class Toolchain
                 directory.Delete(recursive: true);
                 return;
             }
-            catch (IOException) when (OperatingSystem.IsWindows() && attempt < 6)
+            catch (Exception ex) when (OperatingSystem.IsWindows() && attempt < 6 &&
+                                       ex is IOException or UnauthorizedAccessException)
             {
                 Thread.Sleep(25 << attempt);
             }
@@ -72,10 +104,11 @@ internal static class Toolchain
             throw new InvalidDataException("Verification needs a regular temporary directory.");
     }
 
-    private static string CompileAndRun(Language language, string source, string directory)
+    private static Runner BuildRunner(Language language, string source, DirectoryInfo folder, CancellationToken stop)
     {
+        string directory = folder.FullName;
         void Write(string name, string contents) => File.WriteAllText(Path.Combine(directory, name), contents);
-        void Compile(string tool, params string[] arguments) => Execute(directory, language, true, tool, arguments);
+        void Compile(string tool, params string[] arguments) => Execute(directory, language, true, tool, null, stop, arguments);
 
         string runner = OperatingSystem.IsWindows() ? "runner.exe" : "runner";
         switch (language)
@@ -89,7 +122,7 @@ internal static class Toolchain
                 Compile(dotnet, "msbuild", "Runner.csproj", "-restore", "-nologo", "-verbosity:quiet",
                     "-noAutoResponse", "-nodeReuse:false", "-p:ImportDirectoryBuildProps=false",
                     "-p:ImportDirectoryBuildTargets=false", "-p:ImportDirectoryPackagesProps=false");
-                return Execute(directory, language, false, dotnet, "bin/Debug/net10.0/Runner.dll");
+                return new Runner(folder, language, dotnet, "bin/Debug/net10.0/Runner.dll");
             case Language.Cpp:
                 Write("runner.cpp", source);
                 string compiler = CppCompiler();
@@ -106,7 +139,7 @@ internal static class Toolchain
             default:
                 throw new InvalidDataException("Unknown implementation language.");
         }
-        return Execute(directory, language, false, Path.Combine(directory, runner));
+        return new Runner(folder, language, Path.Combine(directory, runner));
     }
 
     private static string CppCompiler()
@@ -176,7 +209,8 @@ internal static class Toolchain
         }
     }
 
-    private static string Execute(string directory, Language language, bool compiling, string tool, params string[] arguments)
+    private static string Execute(string directory, Language language, bool compiling, string tool, string? input,
+        CancellationToken stop, params string[] arguments)
     {
         var start = new ProcessStartInfo(tool)
         {
@@ -190,25 +224,33 @@ internal static class Toolchain
         foreach (string argument in arguments) start.ArgumentList.Add(argument);
         SetEnvironment(start, language, compiling);
         string stage = compiling ? $"{language} compiler" : $"{language} runner";
+        stop.ThrowIfCancellationRequested();
         using var child = Process.Start(start) ?? throw new InvalidDataException($"Could not start the {stage}.");
-        child.StandardInput.Close();
-
         int seconds = compiling ? 60 : 10;
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(seconds));
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        deadline.CancelAfter(TimeSpan.FromSeconds(seconds));
         var stdout = ReadOutput(child.StandardOutput.BaseStream, deadline);
         var stderr = ReadOutput(child.StandardError.BaseStream, deadline);
+        var stdin = SendInput(child.StandardInput.BaseStream, input);
         try
         {
-            Task.WhenAll(child.WaitForExitAsync(), stdout, stderr).WaitAsync(deadline.Token).GetAwaiter().GetResult();
+            Task.WhenAll(child.WaitForExitAsync(), stdin, stdout, stderr).WaitAsync(deadline.Token).GetAwaiter().GetResult();
             deadline.Token.ThrowIfCancellationRequested();
         }
         catch (OperationCanceledException)
         {
             if (!child.HasExited)
             {
-                child.Kill(entireProcessTree: true);
-                child.WaitForExit(5000);
+                try { child.Kill(entireProcessTree: true); }
+                catch (InvalidOperationException) when (child.HasExited) { }
+                catch (Exception ex) when (ex is AggregateException or Win32Exception or NotSupportedException)
+                {
+                    throw new InvalidDataException($"Could not stop the entire {stage} process tree.", ex);
+                }
+                if (!child.WaitForExit(5000))
+                    throw new InvalidDataException($"The {stage} did not stop within five seconds.");
             }
+            stop.ThrowIfCancellationRequested();
             throw new InvalidDataException($"The {stage} exceeded {seconds} seconds or 4 MiB of output.");
         }
 
@@ -225,11 +267,27 @@ internal static class Toolchain
         return Encoding.ASCII.GetString(bytes);
     }
 
+    private static async Task SendInput(Stream stream, string? input)
+    {
+        using (stream)
+            if (input is not null) await stream.WriteAsync(Encoding.ASCII.GetBytes(input));
+    }
+
     private static async Task<ReadOnlyMemory<byte>> ReadOutput(Stream stream, CancellationTokenSource deadline)
     {
-        byte[] buffer = new byte[OutputLimit + 1];
-        int length = await stream.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false);
-        if (length > OutputLimit) deadline.Cancel();
-        return buffer.AsMemory(0, length);
+        byte[] buffer = new byte[8192];
+        int length = 0;
+        while (true)
+        {
+            int count = await stream.ReadAsync(buffer.AsMemory(length));
+            if (count == 0) return buffer.AsMemory(0, length);
+            length += count;
+            if (length > OutputLimit)
+            {
+                deadline.Cancel();
+                return default;
+            }
+            if (length == buffer.Length) Array.Resize(ref buffer, Math.Min(OutputLimit + 1, length * 2));
+        }
     }
 }

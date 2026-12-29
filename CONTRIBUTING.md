@@ -19,13 +19,15 @@ An `.imodule` includes every implementation in plain text. Write a small example
 3. Start with the [README](README.md). Look in [Interlace.Modules](src/Interlace.Modules) for parsing, update checks and source output, or [Interlace.Cli](src/Interlace.Cli) for commands.
 4. For a bug fix, add a case that fails before the fix. Run the checks again after your change. For a guide, try each command with fresh output paths.
 
-**Use `--trust-code` with `verify` only after reviewing the implementations.** It compiles and runs code on your machine. Treat examples from issues and pull requests as untrusted.
+**Use `--trust-code` with `verify` or `ui` only after reviewing the implementations.** Both compile and run code on your machine. Treat examples from issues and pull requests as untrusted.
 
-For changes to verification, review [the test inputs](checks/Verify.ps1), then run the integration checks in PowerShell 7.4 or later with all [three toolchains](docs/verification.md#tools-and-results) available.
+For changes to verification or Workbench, review [the verification checks](checks/Verify.ps1), [the exploration checks](checks/Explore.ps1) and [the local Workbench checks](checks/Workbench.ps1). Run them in PowerShell 7.4 or later with all [three toolchains](docs/verification.md#tools-and-results) available.
 
 ```powershell
 dotnet build src/Interlace.Cli -c Release
 ./checks/Verify.ps1 -Cli ./src/Interlace.Cli/bin/Release/net10.0/interlace.dll
+./checks/Explore.ps1 -Cli ./src/Interlace.Cli/bin/Release/net10.0/interlace.dll
+./checks/Workbench.ps1 -Cli ./src/Interlace.Cli/bin/Release/net10.0/interlace.dll
 ```
 
 For a native Windows x64 build, use the x64 developer shell and the .NET 10 Native AOT prerequisites. Supply a local feed containing the SDK's runtime and compiler packs. The repository disables external package feeds by default.
@@ -33,7 +35,18 @@ For a native Windows x64 build, use the x64 developer shell and the .NET 10 Nati
 ```powershell
 dotnet publish src/Interlace.Cli -c Release -r win-x64 -p:PublishAot=true -p:StripSymbols=true --source "$env:LOCAL_DOTNET_FEED" -o ./publish
 ./checks/Verify.ps1 -Cli ./publish/interlace.exe
+./checks/Explore.ps1 -Cli ./publish/interlace.exe
+./checks/Workbench.ps1 -Cli ./publish/interlace.exe
 ```
+
+## Check the interface
+
+Run the same checks on each operating system you support. Record the OS, browser, compiler versions and any checks you skipped.
+
+1. Follow the [Workbench guide](docs/verification.md#workbench) with the automatic form and the inventory layout. Try keyboard-only navigation, 200% zoom, a narrow window and high contrast.
+2. Enter 9 and 10 for `remaining`. Check that the answer is 1. Type `1e-500` into the first input. Verify that the earlier answer stays tied to its original inputs and that you can restore them.
+3. In a local copy of the example, remove the equals sign from the Rust comparison. Restart Workbench. Run `ready` at 11 and 10, then at 10 and 10. Look for the earlier accepted answer and all three current answers.
+4. Follow the [exploration exercise](README.md#what-if-you-forgot-to-test-ten). In the report, pick the answer you independently expect. Download the regression file and run it against the broken and corrected copies. Only the corrected copy should pass.
 
 ## Send a pull request
 

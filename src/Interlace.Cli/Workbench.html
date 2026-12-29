@@ -1,0 +1,679 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Workbench · Interlace</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --page: #1E2023;
+      --surface: #232528;
+      --raised: #2A2C30;
+      --line: #3C3E44;
+      --edge: #767981;
+      --ink: #F0F0EE;
+      --quiet: #BCC0C7;
+      --gold: #D8B67C;
+      --light: #E0C392;
+      --selected: #453E31;
+      --pass: #7FD6A4;
+      --fail: #F2969C;
+      --pad: clamp(1.1rem, 2.4vw, 2rem);
+      --mono: Consolas, "Liberation Mono", monospace;
+    }
+    * { box-sizing: border-box; min-width: 0; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      font: 1rem/1.5 "Segoe UI", system-ui, sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    main { max-width: 81rem; margin: auto; padding: clamp(1rem, 3.5vw, 3rem); }
+    h1, h2, h3, p, dl, dd, fieldset { margin: 0; }
+    code { font-family: var(--mono); }
+    h1, h2, h3, p, code, label, legend, dd, button, small { overflow-wrap: anywhere; }
+    h1 { font-size: clamp(1.65rem, 3vw, 2.15rem); line-height: 1.25; }
+    h2 { font-size: 1.15rem; font-weight: 650; }
+    .quiet, small { color: var(--quiet); font-size: .9rem; }
+    .row { display: flex; align-items: center; gap: .7rem; }
+    .spread { justify-content: space-between; flex-wrap: wrap; }
+    header { margin-bottom: 1.5rem; }
+    header strong { font-size: 1.18rem; }
+    header span { padding-left: .85rem; border-left: 1px solid var(--edge); }
+    #module { color: var(--light); }
+    button, input, textarea, select {
+      border: 1px solid var(--edge);
+      border-radius: .45rem;
+      background: var(--raised);
+      color: inherit;
+      font: inherit;
+      padding: .55rem .8rem;
+      min-height: 2.8rem;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button:hover:enabled { border-color: var(--light); }
+    button:disabled { cursor: default; }
+    input, textarea, select { width: 100%; display: block; background: var(--page); }
+    input:disabled, textarea:disabled, select:disabled { color: var(--quiet); }
+    ::placeholder { color: var(--quiet); opacity: 1; }
+    textarea { resize: vertical; }
+    :focus-visible { outline: 3px solid var(--light); outline-offset: 2px; }
+    fieldset { padding: 0; border: none; }
+    .workspace {
+      display: grid;
+      grid-template-columns: clamp(15rem, 23%, 18rem) 1fr;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: .85rem;
+    }
+    aside { border-right: 1px solid var(--line); }
+    #choose { display: none; }
+    .tools { padding: 1.15rem; }
+    .tools label { font-weight: 650; }
+    #search { margin-top: .75rem; }
+    #functions { max-height: clamp(15rem, 100vh - 17rem, 44rem); overflow: auto; position: relative; }
+    #functions button {
+      display: block;
+      text-align: left;
+      width: 100%;
+      padding: .8rem 1.15rem;
+      border: 0;
+      border-top: 1px solid var(--line);
+      border-radius: 0;
+      background: transparent;
+    }
+    #functions button:hover:enabled { background: var(--raised); }
+    #functions button[aria-current] { color: var(--light); background: var(--selected); box-shadow: inset 3px 0 var(--gold); }
+    #functions button:focus-visible { outline-offset: -3px; }
+    #functions small { display: block; font-weight: 400; margin-top: .2rem; }
+    #none { padding: 0 1.15rem 1rem; }
+    #clear { margin-top: .65rem; }
+    .selection { padding: var(--pad); border-bottom: 1px solid var(--line); }
+    #title { display: block; }
+    #title:not([hidden]) + #name { font-size: 1.05rem; font-weight: 400; }
+    .hint { margin-top: .45rem; white-space: pre-line; }
+    #type { font: 1.1rem var(--mono); color: var(--light); }
+    .panes { display: grid; grid-template-columns: 1fr 1fr; }
+    form, #results { padding: var(--pad); }
+    form { border-right: 1px solid var(--line); }
+    .field { margin-top: 1.2rem; }
+    .field label { font-weight: 600; }
+    .field input, .field textarea { font-family: var(--mono); }
+    .field > .spread { margin-bottom: .4rem; align-items: baseline; }
+    .unit { max-width: 40%; overflow-wrap: anywhere; color: var(--light); }
+    .field .error { color: var(--fail); margin-top: .35rem; font-size: .95rem; }
+    [aria-invalid="true"] { border-color: var(--fail); }
+    .choices { display: flex; gap: .6rem; }
+    .choices label, .toggle {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: .55rem;
+      min-height: 2.8rem;
+      background: var(--page);
+      border: 1px solid var(--edge);
+      border-radius: .45rem;
+      padding: .5rem .75rem;
+      cursor: pointer;
+    }
+    .choices label:has(:checked), .toggle:has(:checked) { background: var(--selected); border-color: var(--gold); }
+    .choices input, .toggle input { accent-color: var(--gold); flex: none; width: 1.15rem; height: 1.15rem; min-height: 0; margin: 0; }
+    .toggle small { display: block; font-weight: 400; }
+    #noInputs { margin-top: 1rem; }
+    .actions { margin-top: 1.6rem; }
+    #run { color: var(--page); background: var(--gold); border: 0; padding-inline: 1.45rem; justify-content: center; }
+    #run:hover:enabled { background: var(--light); }
+    #run:disabled { background: var(--raised); color: var(--quiet); cursor: progress; }
+    kbd { font: .88rem var(--mono); }
+    #state { font-weight: 650; margin-top: 1.15rem; }
+    [data-state="accepted"] #state { color: var(--pass); }
+    [data-state="failed"] #state, [data-state="invalid"] #state { color: var(--fail); }
+    [data-state="pending"] #state { color: var(--light); }
+    #message { color: var(--quiet); margin-top: .25rem; }
+    #answers { margin-top: 1rem; }
+    #answers > div {
+      display: grid;
+      grid-template-columns: minmax(3.5rem, 25%) 1fr;
+      gap: .75rem;
+      padding: .8rem 0;
+      border-bottom: 1px solid var(--line);
+    }
+    dt { font-weight: 600; }
+    dd { font-family: var(--mono); white-space: pre-wrap; text-align: right; max-height: 15rem; overflow: auto; }
+    #accepted { margin-top: 1.4rem; background: var(--page); padding: 1rem; border-radius: .45rem; border-left: 3px solid var(--gold); }
+    #accepted h3 { font-size: .95rem; color: var(--light); }
+    [data-state="accepted"] #accepted { border-color: var(--pass); }
+    [data-state="accepted"] #accepted h3 { color: var(--pass); }
+    #value, #snapshot { display: block; white-space: pre-wrap; max-height: 12rem; overflow: auto; }
+    #value { font-size: 1.45rem; margin-block: .45rem; }
+    #snapshot { color: var(--quiet); font-size: .92rem; }
+    #restore { margin-top: .85rem; }
+    @media (max-width: 66rem) {
+      .panes { grid-template-columns: 1fr; }
+      form { border-right: none; border-bottom: 1px solid var(--line); }
+    }
+    @media (max-width: 46rem) {
+      header { margin-bottom: 1rem; }
+      .workspace { grid-template-columns: 1fr; }
+      aside { border-right: 0; border-bottom: 1px solid var(--line); }
+      #choose { display: flex; width: 100%; border: none; background: transparent; padding: .85rem var(--pad); }
+      #choose[aria-expanded="false"] + #browse { display: none; }
+      #choose[aria-expanded="true"] svg { transform: rotate(180deg); }
+      #functions { max-height: 35vh; }
+      .tools { padding-top: 0; }
+      .field { margin-top: 1rem; }
+      .actions { margin-top: 1.25rem; }
+      #run { flex-grow: 1; }
+    }
+    @media (hover: none) { kbd { display: none; } }
+    @media (forced-colors: active) {
+      #functions button[aria-current] { border-left: 4px solid Highlight; }
+      :focus-visible { outline-color: Highlight; }
+      #run { border: 1px solid ButtonText; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header class="row spread">
+    <div class="row">
+      <svg aria-hidden="true" width="32" height="32" viewBox="12 12 156 156">
+        <path fill="#F0F0EE" d="M121 20h40l-10 21h-8v12l-33 33-16-16 27-27Z M70 94l16 16-27 27v23H19l10-21h8v-12Z"/>
+        <path fill="#D8B67C" d="M19 20h40v21L42 58l-5-5V41h-8Z M80 64l63 63v12h8l10 21h-40v-23L64 80Z"/>
+        <path fill="#F0F0EE" opacity=".56" d="M79 20h22v17L59 79v21l-16 16-6-5V69l42-42Z M79 160v-7l-15-15 16-16 21 21v17Z"/>
+      </svg>
+      <strong>Interlace</strong><span>Workbench</span>
+    </div>
+    <div class="row quiet">Module <code id="module"></code></div>
+  </header>
+  <noscript>Enable JavaScript to run a function.</noscript>
+  <div class="workspace">
+    <aside aria-label="Functions">
+      <fieldset id="picker">
+        <button id="choose" class="row spread" aria-controls="browse" aria-expanded="false">
+          Choose a function
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M2 5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/>
+          </svg>
+        </button>
+        <div id="browse">
+          <div class="tools">
+            <div class="row spread">
+              <label for="search">Find a function</label>
+              <small id="count" role="status"></small>
+            </div>
+            <input type="search" id="search" autocomplete="off" spellcheck="false" autocapitalize="off">
+          </div>
+          <div id="functions" role="group" aria-label="Functions"></div>
+          <div id="none" hidden>
+            <p>No matching functions.</p>
+            <button id="clear">Clear search</button>
+          </div>
+        </div>
+      </fieldset>
+    </aside>
+    <article id="work">
+      <div class="selection">
+        <div class="row spread">
+          <h1><span id="title" hidden></span><code id="name"></code> <span id="type"></span></h1>
+          <p id="languages" class="quiet"></p>
+        </div>
+        <p id="functionHint" class="hint quiet" hidden></p>
+      </div>
+      <div class="panes">
+        <form id="form" autocomplete="off" novalidate>
+          <fieldset id="controls" aria-labelledby="inputsTitle">
+            <h2 id="inputsTitle">Inputs</h2>
+            <div id="fields"></div>
+            <p id="noInputs" class="quiet" hidden>This function takes no inputs.</p>
+            <div class="actions row spread">
+              <button id="run" type="submit" class="row" aria-keyshortcuts="Control+Enter Meta+Enter">
+                <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 1l11 6-11 6Z" fill="currentColor"/></svg>
+                <span id="action">Run</span>
+              </button>
+              <kbd id="shortcut" class="quiet">Ctrl + Enter</kbd>
+            </div>
+          </fieldset>
+        </form>
+        <section id="results" aria-labelledby="resultsTitle">
+          <div class="row spread">
+            <h2 id="resultsTitle">Results</h2>
+            <small id="rule"></small>
+          </div>
+          <div role="status" aria-atomic="true">
+            <p id="state"></p>
+            <p id="message"></p>
+          </div>
+          <dl id="answers"></dl>
+          <div id="accepted" hidden>
+            <div class="row spread">
+              <h3 id="acceptedTitle"></h3>
+              <small id="source"></small>
+            </div>
+            <code id="value" dir="ltr"></code>
+            <code id="snapshot" dir="ltr"></code>
+            <button id="restore" type="button">Use these inputs</button>
+          </div>
+        </section>
+      </div>
+    </article>
+    <p id="unavailable" hidden>This module has no functions to compare.</p>
+  </div>
+</main>
+<script type="application/json" id="data">__INTERLACE_UI__</script>
+<script>
+"use strict";
+
+const byId = id => document.getElementById(id);
+const catalog = JSON.parse(byId("data").textContent);
+const search = byId("search");
+const list = byId("functions");
+const form = byId("form");
+const states = new Map();
+const encoder = new TextEncoder();
+let selected;
+let fields;
+let pending = null;
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function searchFunctions() {
+  const query = search.value.toLowerCase().trim();
+  const matches = catalog.functions.filter(fn =>
+    fn.name.toLowerCase().includes(query) || fn.title?.toLowerCase().includes(query));
+  byId("count").textContent = query ? `${matches.length} of ${catalog.functions.length}` : String(matches.length);
+  byId("none").hidden = matches.length !== 0;
+  const current = matches.includes(selected) ? selected : matches[0];
+  list.replaceChildren(...matches.map(fn => {
+    const button = element("button");
+    const count = fn.parameters.length;
+    button.type = "button";
+    button.tabIndex = fn === current ? 0 : -1;
+    if (fn === selected) button.setAttribute("aria-current", "true");
+    const info = `${count} ${count === 1 ? "input" : "inputs"} · ${fn.result}`;
+    if (fn.title && fn.title !== fn.name)
+      button.append(element("span", fn.title), element("small", `${fn.name} · ${info}`));
+    else
+      button.append(element("code", fn.name), element("small", info));
+    button.addEventListener("click", () => {
+      if (pending) return;
+      for (const other of list.children) {
+        other.removeAttribute("aria-current");
+        other.tabIndex = -1;
+      }
+      button.tabIndex = 0;
+      button.setAttribute("aria-current", "true");
+      select(fn);
+      if (byId("choose").getAttribute("aria-expanded") === "true") togglePicker(false);
+      fields[0]?.control.focus();
+    });
+    return button;
+  }));
+}
+
+function togglePicker(open) {
+  byId("choose").setAttribute("aria-expanded", String(open));
+  (open ? search : byId("choose")).focus();
+}
+
+byId("choose").addEventListener("click", () => togglePicker(byId("choose").getAttribute("aria-expanded") !== "true"));
+byId("clear").addEventListener("click", () => {
+  search.value = "";
+  searchFunctions();
+  search.focus();
+});
+search.addEventListener("input", searchFunctions);
+search.addEventListener("keydown", event => {
+  if (event.key === "ArrowDown") list.firstElementChild?.focus();
+  if (event.key === "Enter" && !event.isComposing) list.firstElementChild?.click();
+});
+list.addEventListener("keydown", event => {
+  const next = {
+    ArrowDown: event.target.nextElementSibling, ArrowUp: event.target.previousElementSibling,
+    Home: list.firstElementChild, End: list.lastElementChild
+  };
+  if (!Object.hasOwn(next, event.key)) return;
+  event.preventDefault();
+  next[event.key]?.focus();
+});
+byId("browse").addEventListener("keydown", event => {
+  if (event.key === "Escape" && !search.value && byId("choose").getAttribute("aria-expanded") === "true")
+    togglePicker(false);
+});
+
+function select(fn) {
+  selected = fn;
+  if (!states.has(fn)) {
+    const draft = fn.parameters.map(p => p.type === "flag" ? false : p.control === "choice" ? null : "");
+    states.set(fn, { draft, status: "ready", accepted: null });
+  }
+  const state = states.get(fn);
+  if (state.status === "invalid") state.status = state.accepted ? "edited" : "ready";
+  byId("title").hidden = !fn.title || fn.title === fn.name;
+  byId("title").textContent = fn.title || "";
+  byId("name").textContent = fn.name;
+  byId("type").textContent = "→ " + fn.result;
+  byId("functionHint").hidden = !fn.hint;
+  byId("functionHint").textContent = fn.hint || "";
+  byId("action").textContent = fn.action || "Run";
+  byId("resultsTitle").textContent = fn.output || "Results";
+  byId("languages").textContent = fn.languages.join("  ·  ");
+  byId("rule").textContent = fn.tolerance > 0 ? `Tolerance ${fn.tolerance}` : "Exact match";
+  byId("noInputs").hidden = fn.parameters.length > 0;
+  fields = fn.parameters.map((p, i) => makeField(p, i, state));
+  byId("fields").replaceChildren(...fields.map(field => field.root));
+  render(state);
+}
+
+function makeField(parameter, index, state) {
+  const { name, type, hint, unit } = parameter;
+  const id = "input-" + index;
+  const title = parameter.label || name;
+  const kind = parameter.control || type;
+  const current = state.draft[index];
+  const root = element(kind === "flag" ? "fieldset" : "div", undefined, "field");
+  const description = title === name ? type : `${name} · ${type}`;
+  const detail = element("small", description);
+  const tip = element("p", hint, "hint quiet");
+  const error = element("p", "", "error");
+  detail.id = id + "-detail";
+  tip.id = id + "-hint";
+  error.id = id + "-error";
+  error.hidden = true;
+  let control;
+
+  function showLength(value) {
+    detail.textContent = `${description} · ${encoder.encode(value).length} / 4096 bytes`;
+  }
+
+  function update(value) {
+    if (pending) return;
+    state.draft[index] = value;
+    if (type === "text" && kind !== "choice") showLength(value);
+    control.removeAttribute("aria-invalid");
+    error.hidden = true;
+    if (state.status === "edited" && state.accepted) {
+      byId("restore").hidden = matchesAcceptedInputs(state);
+    } else if (state.status !== "ready" && state.status !== "edited") {
+      state.status = "edited";
+      state.answers = null;
+      render(state);
+    }
+  }
+
+  if (kind === "flag") {
+    const legend = element("legend", title);
+    legend.append(element("small", "  ·  " + description));
+    const choices = element("div", undefined, "choices");
+    for (const flag of [false, true]) {
+      const radio = element("input");
+      radio.type = "radio";
+      radio.name = id;
+      radio.value = String(flag);
+      radio.checked = current === flag;
+      if (radio.checked) control = radio;
+      if (hint) radio.setAttribute("aria-describedby", tip.id);
+      radio.addEventListener("change", () => { if (radio.checked) update(flag); });
+      const label = element("label");
+      label.append(radio, element("code", String(flag)));
+      choices.append(label);
+    }
+    root.append(legend, choices);
+  } else if (kind === "toggle") {
+    const label = element("label", undefined, "toggle");
+    const caption = element("span", title);
+    caption.append(detail);
+    control = element("input");
+    control.type = "checkbox";
+    control.checked = current;
+    if (hint) control.setAttribute("aria-describedby", tip.id);
+    control.addEventListener("change", () => update(control.checked));
+    label.append(control, caption);
+    root.append(label);
+  } else {
+    const line = element("div", undefined, "row spread");
+    const caption = element("label", title);
+    caption.htmlFor = id;
+    line.append(caption, detail);
+    root.append(line);
+    if (kind === "choice") {
+      control = element("select");
+      control.setAttribute("aria-required", "true");
+      const placeholder = element("option", "Choose an option");
+      placeholder.disabled = true;
+      placeholder.value = "";
+      control.append(placeholder);
+      for (const choice of parameter.choices) {
+        const option = element("option", choice);
+        option.value = choice;
+        control.append(option);
+      }
+      control.selectedIndex = parameter.choices.indexOf(current) + 1;
+      control.addEventListener("change", () => update(control.selectedIndex > 0 ? control.value : null));
+    } else {
+      control = element(kind === "text" ? "textarea" : "input");
+      if (kind === "text") control.rows = 3;
+      else control.type = "text";
+      if (type === "text") showLength(current);
+      else control.placeholder = "Enter a number";
+      control.setAttribute("autocapitalize", "off");
+      control.spellcheck = false;
+      control.value = current;
+      control.addEventListener("input", () => update(control.value));
+    }
+    control.id = id;
+    const descriptions = [detail.id];
+    if (unit) {
+      const measure = element("div", undefined, "row");
+      const suffix = element("span", unit, "unit");
+      suffix.id = id + "-unit";
+      descriptions.push(suffix.id);
+      measure.append(control, suffix);
+      root.append(measure);
+    } else root.append(control);
+    if (hint) descriptions.push(tip.id);
+    descriptions.push(error.id);
+    control.setAttribute("aria-describedby", descriptions.join(" "));
+  }
+  if (hint) root.append(tip);
+  if (type !== "flag") root.append(error);
+  return { root, control, error };
+}
+
+function literal(type, value) {
+  if (type === "flag") return JSON.stringify(value);
+  if (type === "text") {
+    if (/[\uD800-\uDFFF]/u.test(value)) throw new Error("Replace the incomplete Unicode character.");
+    if (encoder.encode(value).length > 4096) throw new Error("Shorten this text to 4096 UTF-8 bytes or fewer.");
+    return JSON.stringify(value);
+  }
+  const token = value.trim();
+  if (!/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(token))
+    throw new Error("Enter a number such as -2.5 or 1e-4.");
+  const number = Number(token);
+  if (!Number.isFinite(number)) throw new Error("This number is too large. Enter a finite number.");
+  if (number === 0 && /[1-9]/.test(token.split(/[eE]/, 1)[0]))
+    throw new Error("This number is too close to zero to represent.");
+  // Keep the checked token because JSON.stringify turns negative zero into zero.
+  return token;
+}
+
+function matchesAcceptedInputs(state) {
+  return state.accepted.inputs.every((value, i) => value === state.draft[i]);
+}
+
+function formatAnswer(answer) {
+  if (!answer) return "—";
+  return answer.value.startsWith('"') ? JSON.stringify(JSON.parse(answer.value)) : answer.value;
+}
+
+function allowScrolling() {
+  for (const node of document.querySelectorAll("#answers dd, #value, #snapshot"))
+    node.tabIndex = node.scrollHeight > node.clientHeight || node.scrollWidth > node.clientWidth ? 0 : -1;
+}
+window.addEventListener("resize", allowScrolling);
+
+function render(state) {
+  const { status, accepted, answers } = state;
+  const messages = {
+    ready: ["Ready to run", "First run compiles locally."],
+    edited: ["Inputs changed", "Run again to compare these inputs."],
+    pending: ["Running locally…", "The first run includes compilation."],
+    accepted: ["Answers agree", ""],
+    different: ["Answers differ", state.diagnosis],
+    failed: ["Run failed", state.diagnosis],
+    invalid: ["Check the inputs", "Fix the highlighted fields and run again."]
+  };
+  const [title, message] = messages[status];
+  byId("results").dataset.state = status === "different" ? "failed" : status;
+  byId("state").textContent = title;
+  byId("message").textContent = message;
+  byId("message").hidden = !message;
+  byId("answers").replaceChildren(...selected.languages.map(language => {
+    const row = element("div");
+    const answer = answers?.find(item => item.language === language);
+    const value = element("dd", formatAnswer(answer));
+    value.dir = "ltr";
+    row.append(element("dt", language), value);
+    return row;
+  }));
+
+  byId("accepted").hidden = !accepted;
+  requestAnimationFrame(allowScrolling);
+  if (!accepted) return;
+  byId("acceptedTitle").textContent = status === "accepted" ? "Accepted answer" : "Earlier accepted answer";
+  byId("source").textContent = "From " + accepted.answer.language;
+  byId("value").textContent = formatAnswer(accepted.answer);
+  byId("snapshot").textContent = accepted.call;
+  byId("restore").hidden = status === "pending" || matchesAcceptedInputs(state);
+}
+
+byId("restore").addEventListener("click", () => {
+  if (pending) return;
+  const state = states.get(selected);
+  state.draft = state.accepted.inputs.slice();
+  state.status = "edited";
+  state.answers = null;
+  select(selected);
+  fields[0]?.control.focus();
+});
+
+function validResponse(data, fn) {
+  if (typeof data?.passed !== "boolean" || !Array.isArray(data.answers) ||
+      data.answers.length !== fn.languages.length || data.answers.length === 0) return false;
+  const expected = { number: "number", text: "string", flag: "boolean" }[fn.result];
+  return fn.languages.every(language => {
+    const answer = data.answers.find(item => item?.language === language);
+    if (typeof answer?.value !== "string") return false;
+    try {
+      const value = JSON.parse(answer.value);
+      return typeof value === expected && (expected !== "number" || Number.isFinite(value));
+    } catch { return false; }
+  });
+}
+
+form.addEventListener("keydown", event => {
+  if (event.key !== "Enter" || event.isComposing) return;
+  if (event.metaKey || event.ctrlKey) {
+    event.preventDefault();
+    if (!pending && !event.repeat) form.requestSubmit();
+  } else if (event.target.tagName === "INPUT") event.preventDefault();
+});
+
+form.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (pending || !selected) return;
+  const fn = selected;
+  const state = states.get(fn);
+  state.answers = null;
+  let invalid;
+  const args = fields.map(({ control, error }, index) => {
+    try {
+      const parameter = fn.parameters[index];
+      const value = state.draft[index];
+      if (parameter.control === "line" && /[\r\n\u0085\u2028\u2029]/.test(value))
+        throw new Error("Enter a single line of text.");
+      if (parameter.control === "choice" && !parameter.choices.includes(value))
+        throw new Error("Choose an option.");
+      return literal(parameter.type, value);
+    } catch (problem) {
+      error.textContent = problem.message;
+      error.hidden = false;
+      control.setAttribute("aria-invalid", "true");
+      invalid ??= control;
+    }
+  });
+  if (invalid) {
+    state.status = "invalid";
+    render(state);
+    invalid.focus();
+    return;
+  }
+
+  const request = { inputs: state.draft.slice(), call: `${fn.name}(${args.join(", ")})` };
+  const previousFocus = document.activeElement;
+  pending = request;
+  byId("controls").disabled = byId("picker").disabled = true;
+  byId("action").textContent = "Running…";
+  state.status = "pending";
+  render(state);
+  try {
+    const response = await fetch("run", {
+      method: "POST",
+      mode: "same-origin",
+      cache: "no-store",
+      credentials: "omit",
+      redirect: "error",
+      referrerPolicy: "origin",
+      headers: { "Content-Type": "application/json", "X-Interlace-Request": "run" },
+      body: `{"function":${JSON.stringify(fn.name)},"args":[${args.join(",")}]}`
+    });
+    const data = await response.json();
+    if (pending !== request || fn !== selected) return;
+    if (!response.ok || data?.error || !validResponse(data, fn)) {
+      state.status = "failed";
+      state.diagnosis = typeof data?.error === "string" ? data.error : "The local session returned an incomplete result. Try again.";
+    } else {
+      state.answers = data.answers;
+      state.status = data.passed ? "accepted" : "different";
+      state.diagnosis = data.diagnosis || "The implementations returned different answers.";
+      if (data.passed) state.accepted = { ...request, answer: data.answers[0] };
+    }
+  } catch {
+    if (pending !== request || fn !== selected) return;
+    state.status = "failed";
+    state.diagnosis = "Check that the local Interlace session is still running, then try again.";
+  } finally {
+    if (pending === request) {
+      pending = null;
+      byId("controls").disabled = byId("picker").disabled = false;
+      byId("action").textContent = selected.action || "Run";
+      render(states.get(selected));
+      if (document.activeElement === document.body) previousFocus?.focus({ preventScroll: true });
+    }
+  }
+});
+
+byId("module").textContent = catalog.name;
+if (/Mac|iPhone|iPad/.test(navigator.platform)) byId("shortcut").textContent = "⌘ + Return";
+if (catalog.functions.length) {
+  select(catalog.functions[0]);
+  searchFunctions();
+} else {
+  byId("picker").hidden = byId("work").hidden = true;
+  byId("unavailable").hidden = false;
+}
+</script>
+</body>
+</html>

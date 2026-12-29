@@ -24,6 +24,14 @@
 !/checks/Checks.csproj
 !/checks/Program.cs
 !/checks/Verify.ps1
+!/checks/Explore.ps1
+!/checks/Workbench.ps1
+!/src/Interlace.Cli/Workbench.cs
+!/src/Interlace.Cli/Layout.cs
+!/src/Interlace.Cli/Workbench.html
+!/src/Interlace.Cli/Exploration.cs
+!/src/Interlace.Cli/Results.cs
+!/src/Interlace.Cli/Results.html
 !/src/Interlace.Cli/Toolchain.cs
 !/src/Interlace.Cli/Verification.cs
 !/src/Interlace.Cli/Runners.cs
@@ -33,6 +41,7 @@
 /examples/*
 !/examples/threshold.interlace
 !/examples/cases.json
+!/examples/inventory.json
 !/benchmarks/
 /benchmarks/*
 !/benchmarks/Benchmarks.csproj

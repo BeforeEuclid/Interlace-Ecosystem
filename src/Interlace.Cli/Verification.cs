@@ -7,70 +7,132 @@ using Interlace.Modules;
 
 namespace Interlace.Cli;
 
-internal sealed record VerificationCase(Function Function, object[] Arguments, object? Expected);
+internal sealed record VerificationCase(Function Function, object[] Arguments, object? Expected,
+    int? Seed = null, string? Change = null);
 
 internal static class Verification
 {
     private static readonly UTF8Encoding Utf8 = new(false, true);
 
-    internal static int Run(Module module, Stream input, bool showValues)
+    internal static int Run(Module module, Stream input, VerificationOptions options, Module? baseline)
     {
-        var cases = ReadCases(module, input);
-        var results = cases.Select(_ => new List<(string Name, object Value)>()).ToArray();
-        int executions = 0;
-        foreach (var language in Enum.GetValues<Language>())
+        var seeds = ReadCases(module, input);
+        var cases = seeds;
+        if (options.Budget > 0)
         {
-            int[] indices = Enumerable.Range(0, cases.Count)
-                .Where(i => cases[i].Function.Implementations.Any(body => body.Language == language)).ToArray();
-            if (indices.Length == 0) continue;
-
-            string source = Runners.Emit(module, language, indices.Select(i => cases[i]).ToArray());
-            using var output = new StringReader(Toolchain.Run(language, source));
-            foreach (int i in indices)
-            {
-                object value = Decode(output.ReadLine(), cases[i].Function.Result, language, i + 1);
-                results[i].Add((Name(language), value));
-                executions++;
-            }
-            if (output.ReadLine() is not null)
-                throw new InvalidDataException($"{Name(language)} wrote extra output. Reserve stdout for verification.");
+            if (seeds.Count == 2048) throw new InvalidDataException("Leave room for exploration in the 2048-case limit.");
+            cases = Exploration.Expand(seeds, Math.Min(options.Budget, 2048 - seeds.Count));
+            Console.WriteLine($"Exploring {cases.Count - seeds.Count} extra cases from {seeds.Count} supplied cases.");
+            if (options.SaveCases is { } path) Results.SaveCases(path, cases);
         }
+        var results = cases.Select(_ => new List<(string Name, object Value)>()).ToArray();
+        int[]? previousCounts = null;
+        if (baseline is not null)
+        {
+            Console.WriteLine($"Comparing v{baseline.Version} with v{module.Version}.");
+            Evaluate(baseline, cases, results, true);
+            previousCounts = results.Select(values => values.Count).ToArray();
+        }
+        Evaluate(module, cases, results, baseline is not null);
+        int executions = results.Sum(row => row.Count);
 
+        var report = options.Report is null ? null : new List<ResultRow>(cases.Count);
         int failed = 0;
         for (int i = 0; i < cases.Count; i++)
         {
             var test = cases[i];
             var values = results[i];
             if (test.Expected is { } expected) values.Add(("expected", expected));
-            bool pass = Agree(values, test.Function.Tolerance!.Value);
+            double tolerance = test.Function.Tolerance!.Value;
+            string? diagnosis = Disagreement(values, tolerance);
+            if (diagnosis is not null && baseline is not null && test.Expected is null &&
+                SharedChange(values, previousCounts![i]))
+                diagnosis = $"All implementations changed their answer from v{baseline.Version} to v{module.Version}.";
+            bool pass = diagnosis is null;
             if (!pass) failed++;
-            if (pass && !showValues) continue;
+            if (pass && !options.ShowValues && report is null) continue;
+            string? arguments = options.ShowValues ? string.Join(", ", test.Arguments.Select(Display)) : null;
+            report?.Add(new ResultRow(i + 1, test.Function.Name, test.Seed, test.Change, pass,
+                options.ShowValues ? $"[{arguments}]" : null,
+                values.Select(v => new Answer(v.Name, options.ShowValues ? Display(v.Value) : null)).ToArray(),
+                diagnosis, options.ShowValues && test.Function.Result == ValueKind.Number ? Display(tolerance) : null));
+            if (pass && !options.ShowValues) continue;
             string line = $"{(pass ? "PASS" : "FAIL")} case {i + 1}  {test.Function.Name}";
-            if (showValues)
+            if (options.ShowValues)
             {
                 string valuesText = string.Join("  ", values.Select(v => $"{v.Name}={Display(v.Value)}"));
-                line += $"({string.Join(", ", test.Arguments.Select(Display))})  {valuesText}";
+                line += $"({arguments})  {valuesText}";
             }
-            else
-                line += "  disagreement. Use --show-values to inspect locally.";
+            else line += $"  {diagnosis} Use --show-values to inspect locally.";
+            if (test.Seed is { } seed) line += $"  From case {seed}, {test.Change}.";
             Console.WriteLine(line);
         }
         Console.WriteLine($"{cases.Count - failed}/{cases.Count} cases passed. {executions} implementation calls.");
+        if (report is not null)
+            Results.WriteReport(options.Report!, new RunSummary(options.ShowValues, executions, report));
         return failed == 0 ? 0 : 1;
     }
 
-    // A pair of results can disagree even when each lies within tolerance of the first.
-    private static bool Agree(List<(string Name, object Value)> values, double tolerance)
+    private static void Evaluate(Module module, IReadOnlyList<VerificationCase> cases,
+        List<(string Name, object Value)>[] results, bool labelVersion)
     {
-        if (values[0].Value is not double first)
-            return values.All(v => v.Value.Equals(values[0].Value));
-
-        double low = first, high = first;
-        foreach (var (_, value) in values)
+        foreach (var language in Enum.GetValues<Language>())
         {
-            low = Math.Min(low, (double)value);
-            high = Math.Max(high, (double)value);
+            // An older module may lack a function or language added in the update.
+            var targets = module.Functions.Where(f =>
+                f.Implementations.Any(body => body.Language == language)).Select(f => f.Name).ToHashSet();
+            int[] indices = Enumerable.Range(0, cases.Count)
+                .Where(i => targets.Contains(cases[i].Function.Name)).ToArray();
+            if (indices.Length == 0) continue;
+
+            string label = labelVersion ? $"{Name(language)} v{module.Version}" : Name(language);
+            try
+            {
+                string source = Runners.Emit(module, language, indices.Select(i => cases[i]).ToArray());
+                using var output = new StringReader(Toolchain.Run(language, source));
+                foreach (int i in indices)
+                {
+                    object value = Decode(output.ReadLine(), cases[i].Function.Result, language, i + 1);
+                    results[i].Add((label, value));
+                }
+                if (output.ReadLine() is not null)
+                    throw new InvalidDataException($"{Name(language)} wrote extra output. Reserve stdout for verification.");
+            }
+            catch (InvalidDataException ex) when (labelVersion)
+            {
+                throw new InvalidDataException($"Module v{module.Version} failed. {ex.Message}", ex);
+            }
         }
+    }
+
+    private static bool SharedChange(List<(string Name, object Value)> values, int split)
+    {
+        return split > 0 && values.Count == 2 * split &&
+            values.Take(split).All(v => v.Value.Equals(values[0].Value)) &&
+            values.Skip(split).All(v => v.Value.Equals(values[split].Value));
+    }
+
+    internal static string? Disagreement(List<(string Name, object Value)> values, double tolerance)
+    {
+        // Two answers can each match the first one and still disagree with each other.
+        List<string>? differences = null;
+        for (int i = 0; i < values.Count; i++)
+        for (int j = i + 1; j < values.Count; j++)
+        {
+            var a = values[i];
+            var b = values[j];
+            bool same = a.Value is double x && b.Value is double y
+                ? Within(x, y, tolerance) : a.Value.Equals(b.Value);
+            if (!same) (differences ??= []).Add($"{a.Name} vs {b.Name}");
+        }
+        if (differences is null) return null;
+        string reason = values[0].Value is double ? "Outside tolerance" : "Different answers";
+        return $"{reason} ({string.Join(", ", differences)}).";
+    }
+
+    private static bool Within(double x, double y, double tolerance)
+    {
+        double high = Math.Max(x, y), low = Math.Min(x, y);
         double span = high - low;
         if (span != tolerance) return span < tolerance;
         // Recover the sign of any rounding at the inclusive boundary.
@@ -79,7 +141,7 @@ internal static class Verification
         return smaller <= span - larger;
     }
 
-    private static string Display(object value) => value switch
+    internal static string Display(object value) => value switch
     {
         string text => "\"" + JsonEncodedText.Encode(text).ToString() + "\"",
         bool flag => flag ? "true" : "false",
@@ -87,14 +149,14 @@ internal static class Verification
         _ => throw new InvalidDataException("Unknown verification value.")
     };
 
-    private static string Name(Language language) => language switch
+    internal static string Name(Language language) => language switch
     {
         Language.CSharp => "C#",
         Language.Cpp => "C++",
         _ => "Rust"
     };
 
-    private static object Decode(string? line, ValueKind kind, Language language, int index)
+    internal static object Decode(string? line, ValueKind kind, Language language, int index)
     {
         if (line is "F0" or "F1" && kind == ValueKind.Flag) return line == "F1";
         if (kind == ValueKind.Number && line is { Length: 17 } && line[0] == 'N' &&
@@ -134,20 +196,9 @@ internal static class Verification
             foreach (var row in array.EnumerateArray())
             {
                 int index = cases.Count + 1;
-                if (row.ValueKind != JsonValueKind.Object ||
-                    row.EnumerateObject().Any(p => p.Name is not ("function" or "args" or "expected")) ||
-                    !row.TryGetProperty("function", out var name) || name.ValueKind != JsonValueKind.String ||
-                    !agreements.TryGetValue(name.GetString()!, out var function) ||
-                    !row.TryGetProperty("args", out var args) || args.ValueKind != JsonValueKind.Array ||
-                    args.GetArrayLength() != function.Parameters.Count)
-                    throw new InvalidDataException($"Check the agreement name, arguments and fields in case {index}.");
-
-                object[] arguments = args.EnumerateArray()
-                    .Select((value, i) => ReadValue(value, function.Parameters[i].Type, index)).ToArray();
-                object? expected = row.TryGetProperty("expected", out var answer)
-                    ? ReadValue(answer, function.Result, index) : null;
-                cases.Add(new VerificationCase(function, arguments, expected));
-                remaining.Remove(function.Name);
+                var test = ReadCase(agreements, row, index);
+                cases.Add(test);
+                remaining.Remove(test.Function.Name);
             }
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException)
@@ -156,6 +207,23 @@ internal static class Verification
         }
         if (remaining.Count != 0) throw new InvalidDataException($"Missing cases for {remaining.First()}.");
         return cases;
+    }
+
+    internal static VerificationCase ReadCase(IReadOnlyDictionary<string, Function> agreements, JsonElement row, int index)
+    {
+        if (row.ValueKind != JsonValueKind.Object ||
+            row.EnumerateObject().Any(p => p.Name is not ("function" or "args" or "expected")) ||
+            !row.TryGetProperty("function", out var name) || name.ValueKind != JsonValueKind.String ||
+            !agreements.TryGetValue(name.GetString()!, out var function) ||
+            !row.TryGetProperty("args", out var args) || args.ValueKind != JsonValueKind.Array ||
+            args.GetArrayLength() != function.Parameters.Count)
+            throw new InvalidDataException($"Check the agreement name, arguments and fields in case {index}.");
+
+        object[] arguments = args.EnumerateArray()
+            .Select((value, i) => ReadValue(value, function.Parameters[i].Type, index)).ToArray();
+        object? expected = row.TryGetProperty("expected", out var answer)
+            ? ReadValue(answer, function.Result, index) : null;
+        return new VerificationCase(function, arguments, expected);
     }
 
     private static object ReadValue(JsonElement value, ValueKind kind, int index)

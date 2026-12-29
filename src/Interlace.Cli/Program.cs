@@ -15,10 +15,18 @@ internal static class Program
         interlace inspect <file.imodule>
         interlace check <current.imodule> <candidate.imodule>
         interlace emit <file.imodule> <csharp|cpp|rust> <output.cs|output.hpp|output.rs>
-        interlace verify <file.interlace|file.imodule> <cases.json> --trust-code [--show-values]
+        interlace ui <file.interlace|file.imodule> --trust-code [--layout <file.json>]
+        interlace verify <file.interlace|file.imodule> <cases.json> --trust-code
+            [--explore <1..512>] [--save-cases <new.json>] [--baseline <earlier.imodule>]
+            [--report <new.html>] [--show-values]
 
         Output files must be new. Module files contain the source of every implementation.
-        Only verify compiles and runs code. Run it only on code you trust. It is not sandboxed.
+        Both ui and verify run trusted code with your permissions. There is no sandbox.
+        ui serves a local form for this module until you press Ctrl+C. Keep the URL private.
+        --explore tries additional inputs. Use only on functions safe to call with new inputs.
+        --save-cases requires --explore and writes the actual inputs and supplied answers.
+        --baseline runs both versions of a packed module. Review both before you trust them.
+        --show-values includes inputs and answers in the console and HTML.
         """;
 
     public static int Main(string[] args)
@@ -28,17 +36,33 @@ internal static class Program
             switch (args)
             {
                 case ["--version"]:
-                    Console.WriteLine("interlace 0.2.0");
+                    Console.WriteLine("interlace 0.3.0");
                     break;
-                case ["verify", var file, var tests, "--trust-code", ..] when
-                    args.Length == 4 || args is [_, _, _, _, "--show-values"]:
-                    var subject = Path.GetExtension(file).Equals(".interlace", StringComparison.OrdinalIgnoreCase)
-                        ? Module.Create("Verification", 1, ReadSource(file)) : Load(file);
+                case ["ui", var file, "--trust-code", .. var extra] when extra is [] or ["--layout", _]:
+                    var workspace = ReadSubject(file);
+                    WorkbenchDescription layout;
+                    using (var stream = extra.Length == 0 ? null : Open(extra[1], ".json"))
+                        layout = WorkbenchDescription.Create(workspace, stream);
+                    return Workbench.Run(workspace, layout);
+                case ["verify", var file, var tests, "--trust-code", .. var flags]
+                    when VerificationOptions.Parse(flags) is { } options:
+                    if (options.Report is { } report) CheckNewFile(report, ".html");
+                    if (options.SaveCases is { } cases) CheckNewFile(cases, ".json");
+                    var subject = ReadSubject(file);
+                    Module? baseline = null;
+                    if (options.Baseline is { } previous)
+                    {
+                        CheckExtension(file, ".imodule");
+                        baseline = Load(previous);
+                        baseline.CheckUpdate(subject);
+                        var compared = subject.Functions.Where(f => f.Tolerance.HasValue).Select(f => f.Name);
+                        if (!compared.Intersect(baseline.Functions.Select(f => f.Name)).Any())
+                            throw new InvalidDataException("There are no shared functions to compare against the earlier module.");
+                    }
                     using (var inputCases = Open(tests, ".json"))
-                        return Verification.Run(subject, inputCases, args.Length == 5);
+                        return Verification.Run(subject, inputCases, options, baseline);
                 case ["verify", ..]:
-                    Console.Error.WriteLine("Use verify <module> <cases.json> --trust-code [--show-values].");
-                    Console.Error.WriteLine("Verification compiles and runs all selected implementations with your account's permissions.");
+                    Console.Error.WriteLine(Help);
                     return 2;
                 case ["--help" or "-h"]:
                     Console.WriteLine(Help);
@@ -105,6 +129,10 @@ internal static class Program
         return Module.Read(stream);
     }
 
+    private static Module ReadSubject(string path) =>
+        Path.GetExtension(path).Equals(".interlace", StringComparison.OrdinalIgnoreCase)
+            ? Module.Create("Workspace", 1, ReadSource(path)) : Load(path);
+
     private static string ReadSource(string path)
     {
         using var stream = Open(path, ".interlace");
@@ -122,7 +150,15 @@ internal static class Program
             throw new InvalidDataException($"Choose a file ending in {extension}.");
     }
 
-    private static void WriteNew(string path, string extension, Action<Stream> write)
+    private static void CheckNewFile(string path, string extension)
+    {
+        CheckExtension(path, extension);
+        string fullPath = Path.GetFullPath(path);
+        if (Path.Exists(fullPath) || !Directory.Exists(Path.GetDirectoryName(fullPath)))
+            throw new InvalidDataException("Choose a new output file in an existing directory.");
+    }
+
+    internal static void WriteNew(string path, string extension, Action<Stream> write)
     {
         CheckExtension(path, extension);
         string destination = Path.GetFullPath(path);
@@ -152,3 +188,43 @@ internal sealed record ParameterDescription(string Name, string Type);
 
 [System.Text.Json.Serialization.JsonSerializable(typeof(ModuleDescription))]
 internal partial class CliJson : System.Text.Json.Serialization.JsonSerializerContext;
+
+internal sealed record VerificationOptions(int Budget, bool ShowValues, string? Report, string? SaveCases, string? Baseline)
+{
+    internal static VerificationOptions? Parse(string[] flags)
+    {
+        int budget = 0;
+        bool showValues = false;
+        string? report = null, saveCases = null, baseline = null;
+        for (int i = 0; i < flags.Length; i++)
+        {
+            string? next = i + 1 < flags.Length && !flags[i + 1].StartsWith("--", StringComparison.Ordinal)
+                ? flags[i + 1] : null;
+            switch (flags[i])
+            {
+                case "--show-values" when !showValues:
+                    showValues = true;
+                    break;
+                case "--explore" when budget == 0 && int.TryParse(next, NumberStyles.None,
+                    CultureInfo.InvariantCulture, out budget) && budget is >= 1 and <= 512:
+                    i++;
+                    break;
+                case "--report" when report is null && next is not null:
+                    report = next;
+                    i++;
+                    break;
+                case "--save-cases" when saveCases is null && next is not null:
+                    saveCases = next;
+                    i++;
+                    break;
+                case "--baseline" when baseline is null && next is not null:
+                    baseline = next;
+                    i++;
+                    break;
+                default:
+                    return null;
+            }
+        }
+        return saveCases is not null && budget == 0 ? null : new(budget, showValues, report, saveCases, baseline);
+    }
+}

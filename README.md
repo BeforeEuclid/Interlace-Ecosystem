@@ -12,6 +12,26 @@ Here we took the `=` out of `>=` in Rust. At nine and eleven mushrooms, all thre
 
 [Download v0.2.0 for Windows x64](https://github.com/BeforeEuclid/Interlace-Ecosystem/raw/refs/heads/downloads/Interlace-0.2.0-win-x64.zip) · [Benchmarks](benchmarks/README.md) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
 
+## Try your function in a form
+
+The **0.3.0 source build** includes Interlace Workbench. Give it an `agree` declaration and it builds a form with a field for each argument. Change an input, run the implementations and compare their answers side by side.
+
+Review [the example](examples/threshold.interlace) first. **Run only code you trust.** It runs on your computer with your permissions. Set up the [local compilers](docs/verification.md#tools-and-results) and run this from the repository root.
+
+```sh
+dotnet run --project src/Interlace.Cli -- ui examples/threshold.interlace --trust-code
+```
+
+Open the address in the terminal on the same computer. Select `ready`, enter `10` for both inputs and press **Run**. When the answers agree, Workbench keeps the result and the inputs that produced it. If a later run fails, **Use these inputs** restores the last accepted inputs.
+
+The first run builds the local runners. Later runs reuse them until you stop the session. Keep the address private. Press **Ctrl+C** in the terminal to finish. [Use your own module](docs/verification.md#workbench).
+
+You can also [design the form](docs/verification.md#design-a-form) in a separate JSON file. This version uses the same functions to check an order and preview its packing label.
+
+```sh
+dotnet run --project src/Interlace.Cli -- ui examples/threshold.interlace --trust-code --layout examples/inventory.json
+```
+
 ## One-minute start
 
 The Windows ZIP is unsigned. Compare `Get-FileHash .\Interlace-0.2.0-win-x64.zip` with the [published SHA-256](https://github.com/BeforeEuclid/Interlace-Ecosystem/blob/downloads/SHA256SUMS). Then extract the ZIP and open PowerShell in the extracted folder.
@@ -48,6 +68,27 @@ FAIL case 2  ready(10, 10)  C#=true  C++=true  Rust=false  expected=true
 ```
 
 Put the `=` back and run it again. You should see `7/7 cases passed. 21 implementation calls.` [Write your own cases](docs/verification.md).
+
+## What if you forgot to test ten?
+
+The **0.3.0 source build** can try nearby inputs. The v0.2.0 download above supports the original seven-case example.
+
+For a quick experiment, save a copy of `examples/cases.json` as `six.json` in the repository root and remove the line with `[10, 10]`. Repeat the Rust edit above. From the repository root, run these commands on the reviewed example.
+
+```sh
+dotnet run --project src/Interlace.Cli -- verify examples/threshold.interlace six.json --trust-code
+dotnet run --project src/Interlace.Cli -- verify examples/threshold.interlace six.json --trust-code --explore 1 --save-cases seven.json --report results.html --show-values
+```
+
+The first run passes. The second tries setting `count` equal to `minimum`. Open `results.html` in a browser to see the original input beside the one that failed. Restore the Rust `=`, then replay the saved cases.
+
+```sh
+dotnet run --project src/Interlace.Cli -- verify examples/threshold.interlace seven.json --trust-code
+```
+
+Only explore functions that can safely handle new inputs. Saved cases contain the actual values. Omit `--show-values` to keep those values out of the console and HTML.
+
+If all three languages picked up the same mistake, [compare against an earlier version](docs/verification.md#compare-two-versions) to find where the answers changed.
 
 ## How it works
 
@@ -126,7 +167,7 @@ var rust = SourceEmitter.Emit(module, Language.Rust);
 
 ## Before sharing
 
-**An .imodule contains every implementation in plain text.** Keep private modules and exports outside public repositories. The checksum detects accidental changes. Anyone can recompute it. Review unfamiliar source before building it. Only `verify` runs the bodies. Omit `--show-values` to keep inputs and results out of the CLI report. Use `inspect` to see declarations without printing the bodies. Review names before posting them in Discord.
+**An .imodule contains every implementation in plain text.** Keep private modules and exports outside public repositories. The checksum detects accidental changes. Anyone can recompute it. Review unfamiliar source before building it. Both `verify` and `ui` run the bodies. Workbench shows the inputs and results locally. Omit `--show-values` to keep them out of verification reports. Use `inspect` to see declarations without printing the bodies. Review names before posting them in Discord.
 
 ## License
 

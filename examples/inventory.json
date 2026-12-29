@@ -1,0 +1,36 @@
+{
+  "title": "Inventory",
+  "forms": [
+    {
+      "function": "ready",
+      "title": "Do we have enough?",
+      "action": "Check stock",
+      "output": "Ready to ship",
+      "inputs": [
+        { "parameter": "count", "label": "In stock", "unit": "items" },
+        { "parameter": "minimum", "label": "Order size", "unit": "items" }
+      ]
+    },
+    {
+      "function": "remaining",
+      "title": "Shortfall",
+      "hint": "A fully stocked order has a shortfall of zero.",
+      "action": "Check order",
+      "output": "Items still needed",
+      "inputs": [
+        { "parameter": "count", "label": "In stock", "unit": "items" },
+        { "parameter": "minimum", "label": "Order size", "unit": "items" }
+      ]
+    },
+    {
+      "function": "badge",
+      "title": "Packing label",
+      "action": "Preview label",
+      "output": "Handling text",
+      "inputs": [
+        { "parameter": "label", "label": "Handling", "control": "choice", "choices": ["Fragile", "Keep dry", "This side up"] },
+        { "parameter": "enabled", "label": "Include handling instructions", "control": "toggle" }
+      ]
+    }
+  ]
+}

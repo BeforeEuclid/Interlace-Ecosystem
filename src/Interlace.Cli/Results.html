@@ -1,0 +1,444 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verification results · Interlace</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --page: #1E2023;
+      --surface: #232528;
+      --raised: #2A2C30;
+      --line: #3C3E44;
+      --edge: #56585E;
+      --ink: #F0F0EE;
+      --gold: #D8B67C;
+      --light: #E0C392;
+      --selected: #453E31;
+      --pass: #7FD6A4;
+      --fail: #F2969C;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      font: 1rem/1.5 "Segoe UI", system-ui, sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    main { max-width: 72rem; margin: auto; padding: clamp(1rem, 4vw, 3rem); }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(1.6rem, 4vw, 2.1rem); line-height: 1.25; letter-spacing: -.03em; }
+    h2 { font-size: 1.4rem; line-height: 1.4; margin-top: .75rem; }
+    code { font-family: Consolas, "Liberation Mono", monospace; }
+    button, input, select, textarea, #download {
+      font: inherit;
+      color: inherit;
+      min-height: 2.75rem;
+      border: 1px solid var(--edge);
+      border-radius: .45rem;
+      background: var(--raised);
+      padding: .5rem .85rem;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button:disabled { cursor: default; opacity: .52; }
+    button:hover:enabled { border-color: var(--light); }
+    :focus-visible { outline: 3px solid var(--light); outline-offset: 2px; }
+    .brand, .row, .filters { display: flex; align-items: center; gap: .75rem; }
+    .row { flex-wrap: wrap; justify-content: space-between; }
+    .brand { margin-bottom: 1.5rem; gap: .55rem; }
+    .brand strong { font-size: 1.18rem; letter-spacing: -.02em; }
+    .brand span { margin-left: .35rem; padding-left: .85rem; border-left: 1px solid var(--edge); }
+    .quiet { opacity: .8; }
+    #counts { display: flex; flex-wrap: wrap; gap: .35rem 1.25rem; margin-top: .4rem; }
+    .passed { color: var(--pass); }
+    .failed { color: var(--fail); }
+    #nextFailure { color: var(--page); background: var(--gold); border-color: transparent; }
+    #nextFailure:hover:enabled { background: var(--light); }
+    #nextFailure:disabled { background: var(--raised); color: var(--ink); }
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(18rem, 32%) minmax(0, 1fr);
+      border: 1px solid var(--line);
+      border-radius: .8rem;
+      background: var(--surface);
+      margin-top: 1.5rem;
+    }
+    .browser { min-width: 0; border-right: 1px solid var(--line); }
+    .tools { padding: 1.1rem; }
+    label { display: block; font-weight: 600; }
+    #search { display: block; width: 100%; margin: .5rem 0 .9rem; background: var(--page); }
+    .filters { gap: .3rem; }
+    .filters button { background: transparent; border-color: transparent; flex: 1; padding-inline: .25rem; }
+    .filters button[aria-pressed="true"] { background: var(--selected); color: var(--light); }
+    .filters button:hover { border-color: var(--edge); }
+    #matchCount { font-size: .9rem; margin-top: 1rem; }
+    #cases { position: relative; max-height: clamp(14rem, 100vh - 30rem, 38rem); overflow-y: auto; }
+    #cases button {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      column-gap: .75rem;
+      width: 100%;
+      padding: .75rem 1.1rem;
+      text-align: left;
+      border: none;
+      border-top: 1px solid var(--line);
+      border-radius: 0;
+      background: transparent;
+    }
+    #cases button:hover { background: var(--raised); }
+    #cases button[aria-current="true"] { background: var(--selected); box-shadow: inset 3px 0 var(--gold); }
+    #cases button:focus-visible { outline-offset: -3px; }
+    #cases code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #cases small { grid-row: 2; font-weight: 400; opacity: .8; }
+    #cases span { grid-column: 2; grid-row: 1 / 3; font-size: .9rem; }
+    #detail, #empty { padding: clamp(1.15rem, 3vw, 2rem); overflow-wrap: anywhere; }
+    #status { font-weight: 700; }
+    #arguments { color: var(--light); font-weight: 400; }
+    #change { margin-top: .7rem; }
+    #origin { margin-top: .4rem; }
+    #original { padding: 0; background: none; border: none; color: var(--light); text-decoration: underline; text-underline-offset: .2em; }
+    #originalArguments { margin-left: .5rem; }
+    #diagnosis { margin-top: 1.1rem; padding-left: 1rem; border-left: 3px solid var(--gold); }
+    #privacy { margin-top: 1.1rem; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 1.5rem; text-align: left; }
+    td, th { padding: .75rem .6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th:first-child { width: 30%; padding-left: 0; }
+    thead { font-size: .92rem; opacity: .8; }
+    td { white-space: pre-wrap; font-family: Consolas, "Liberation Mono", monospace; }
+    .expected { color: var(--light); }
+    #tolerance { margin-top: 1rem; }
+    #regression { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+    #regression h3 { margin: 0 0 .9rem; font-size: 1.15rem; }
+    #answer, #caseJson { display: block; width: 100%; margin-top: .4rem; background: var(--page); }
+    #caseJson { font: .94rem/1.5 Consolas, "Liberation Mono", monospace; resize: vertical; }
+    #preview, #exportError, #contents { margin-top: 1rem; }
+    #download { display: inline-block; margin-top: .65rem; background: var(--selected); color: var(--light); font-weight: 600; text-decoration: none; }
+    #download:hover { border-color: var(--light); }
+    #clear { margin-top: 1rem; }
+    @media (max-width: 46rem) {
+      .workspace { grid-template-columns: minmax(0, 1fr); }
+      .browser { border: none; border-bottom: 1px solid var(--line); }
+      .brand, .workspace { margin-block: 1rem; }
+      .tools { padding: .85rem; }
+      #search { margin-block: .25rem .45rem; }
+      #matchCount { margin-top: .55rem; }
+      #cases { max-height: clamp(9rem, 28vh, 15rem); }
+      #cases button { padding: .55rem .9rem; }
+      #detail, #empty { padding: 1rem; }
+      h2 { font-size: 1.2rem; }
+      td, th { padding-inline: .25rem; }
+      table { font-size: .9rem; }
+      #originalArguments { display: block; margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand">
+      <svg aria-hidden="true" width="32" height="32" viewBox="12 12 156 156">
+        <path fill="#F0F0EE" d="M121 20h40l-10 21h-8v12l-33 33-16-16 27-27Z M70 94l16 16-27 27v23H19l10-21h8v-12Z"/>
+        <path fill="#D8B67C" d="M19 20h40v21L42 58l-5-5V41h-8Z M80 64l63 63v12h8l10 21h-40v-23L64 80Z"/>
+        <path fill="#F0F0EE" opacity=".56" d="M79 20h22v17L59 79v21l-16 16-6-5V69l42-42Z M79 160v-7l-15-15 16-16 21 21v17Z"/>
+      </svg>
+      <strong>Interlace</strong><span class="quiet">Verification results</span>
+    </div>
+    <noscript>Enable JavaScript to read this local report.</noscript>
+    <div class="row">
+      <div>
+        <h1 id="summary"></h1>
+        <p id="counts"><span id="failed"></span><span id="calls" class="quiet"></span></p>
+      </div>
+      <button id="nextFailure">Next failure <span aria-hidden="true">→</span></button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <section class="browser" aria-label="Cases">
+      <div class="tools">
+        <label for="search">Find a function</label>
+        <input id="search" type="search" autocomplete="off" spellcheck="false">
+        <div class="filters" role="group" aria-label="Show cases">
+          <button id="all" aria-pressed="true">All cases</button>
+          <button id="failures" aria-pressed="false">Failures</button>
+        </div>
+        <p class="quiet" id="matchCount" role="status"></p>
+      </div>
+      <div id="cases" role="group" aria-label="Select a case with the up and down arrows"></div>
+    </section>
+    <section id="detail" hidden aria-label="Case details">
+      <div class="row" role="status" aria-atomic="true">
+        <span id="caseId"></span><strong id="status"></strong>
+      </div>
+      <h2><code id="function"></code><code id="arguments"></code></h2>
+      <p id="change"></p>
+      <div id="origin" hidden>
+        <button id="original"></button><code id="originalArguments"></code>
+      </div>
+      <p id="diagnosis"></p>
+      <p id="privacy" class="quiet">Inputs and results are hidden. Run verification again with <code>--show-values</code> to include them.</p>
+      <table aria-label="Implementation results">
+        <thead>
+          <tr><th scope="col">Language</th><th scope="col" id="originalColumn">Original</th><th scope="col" id="resultColumn">Result</th></tr>
+        </thead>
+        <tbody id="results"></tbody>
+      </table>
+      <p id="tolerance" class="quiet"></p>
+      <section id="regression" aria-labelledby="regressionTitle" hidden>
+        <h3 id="regressionTitle">Make a regression test</h3>
+        <label for="answer">Which answer do you trust?</label>
+        <select id="answer" autocomplete="off"></select>
+        <div id="preview" hidden>
+          <label for="caseJson">Paste this case into your cases array</label>
+          <textarea id="caseJson" rows="4" readonly spellcheck="false"></textarea>
+        </div>
+        <p id="exportError" class="failed" role="alert" hidden></p>
+        <p id="contents" class="quiet" role="status"></p>
+        <a id="download" download="interlace-cases.json" aria-describedby="contents" hidden>Download cases (.json)</a>
+      </section>
+    </section>
+    <section id="empty" hidden>
+      <h2>No matching cases</h2>
+      <button id="clear">Show all cases</button>
+    </section>
+  </div>
+</main>
+<script type="application/json" id="data">__INTERLACE_DATA__</script>
+<script>
+"use strict";
+
+const byId = id => document.getElementById(id);
+const { revealed, calls, rows } = JSON.parse(byId("data").textContent);
+const byCase = new Map(rows.map(row => [row.id, row]));
+const failed = rows.filter(row => !row.passed).length;
+const total = rows.length === 1 ? "1 case" : `${rows.length} cases`;
+const list = byId("cases");
+const search = byId("search");
+let onlyFailures = false;
+let visible = [];
+let selected;
+
+byId("summary").textContent = `${rows.length - failed} of ${total} passed`;
+byId("failed").textContent = `${failed} failed`;
+byId("failed").className = failed ? "failed" : "passed";
+byId("calls").textContent = `${calls} implementation calls`;
+byId("privacy").hidden = revealed;
+byId("failures").disabled = failed === 0;
+
+function element(tag, text) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  return node;
+}
+
+function showStatus(node, row) {
+  node.textContent = row.passed ? "Passed" : "Failed";
+  node.className = row.passed ? "passed" : "failed";
+}
+
+function caption(row) {
+  return `Case ${row.id} · ${row.seed == null ? "Original" : "Explored"}`;
+}
+
+function caseButton(row, index) {
+  const button = document.createElement("button");
+  button.id = `case-${row.id}`;
+  button.tabIndex = -1;
+  const state = document.createElement("span");
+  showStatus(state, row);
+  button.append(element("code", row.name), element("small", caption(row)), state);
+  button.addEventListener("click", () => select(row));
+  button.addEventListener("keydown", event => {
+    const target = { ArrowUp: index - 1, ArrowDown: index + 1, Home: 0, End: visible.length - 1 };
+    if (!Object.hasOwn(target, event.key)) return;
+    event.preventDefault();
+    const next = visible[target[event.key]];
+    if (next) select(next, true);
+  });
+  return button;
+}
+
+function showResults(row, original) {
+  byId("originalColumn").hidden = !original;
+  byId("resultColumn").textContent = original ? "Explored" : "Result";
+  const languages = new Set(row.results.map(answer => answer.language));
+  if (original) {
+    for (const answer of original.results) languages.add(answer.language);
+  }
+
+  function value(test, language) {
+    const answer = test.results.find(item => item.language === language);
+    if (!answer) return "—";
+    return revealed ? answer.value ?? "—" : "Hidden";
+  }
+
+  const table = byId("results");
+  table.replaceChildren();
+  for (const language of languages) {
+    const tr = document.createElement("tr");
+    const expected = language === "expected";
+    const heading = element("th", expected ? "Expected" : language);
+    heading.scope = "row";
+    if (expected) tr.className = "expected";
+    tr.append(heading);
+    if (original) tr.append(element("td", value(original, language)));
+    tr.append(element("td", value(row, language)));
+    table.append(tr);
+  }
+}
+
+function formatArguments(row) {
+  return revealed && row?.inputJson ? `(${row.inputJson.slice(1, -1)})` : "";
+}
+
+const choice = byId("answer");
+const downloadLink = byId("download");
+
+function resetExport() {
+  if (downloadLink.href) URL.revokeObjectURL(downloadLink.href);
+  downloadLink.removeAttribute("href");
+  downloadLink.hidden = true;
+  byId("preview").hidden = true;
+  byId("caseJson").textContent = "";
+  byId("contents").textContent = "";
+  byId("exportError").textContent = "";
+  byId("exportError").hidden = true;
+}
+
+function offerAnswers(row) {
+  resetExport();
+  const prompt = element("option", "Choose an expected answer");
+  prompt.value = "";
+  choice.replaceChildren(prompt);
+  choice.value = "";
+  byId("regression").hidden = !revealed || !row?.inputJson || row.passed;
+  if (byId("regression").hidden) return;
+
+  for (const { language } of row.results) {
+    const option = element("option", language === "expected" ? "Supplied expected answer" : language);
+    option.value = language;
+    choice.append(option);
+  }
+}
+
+// Preserve the original number literals, including negative zero.
+function encodeCase(row, expected) {
+  const field = expected == null ? "" : `,"expected":${expected}`;
+  return `{"function":${JSON.stringify(row.name)},"args":${row.inputJson}${field}}`;
+}
+
+function showExportError(message) {
+  byId("exportError").textContent = message;
+  byId("exportError").hidden = false;
+}
+
+choice.addEventListener("change", () => {
+  resetExport();
+  if (byId("regression").hidden || !choice.value) return;
+  const answer = selected.results.find(result => result.language === choice.value);
+  if (answer?.value == null) return;
+  if (answer.value.startsWith('"') && new Blob([JSON.parse(answer.value)]).size > 4096)
+    return showExportError("This answer exceeds the 4,096-byte UTF-8 limit for expected text. It cannot be saved as a test.");
+
+  const test = encodeCase(selected, answer.value);
+  byId("caseJson").textContent = test;
+  byId("preview").hidden = false;
+  const tests = [test];
+  const included = new Set([selected.name]);
+  for (const row of rows) {
+    if (row.seed != null || included.has(row.name)) continue;
+    const expected = row.results.find(result => result.language === "expected");
+    tests.push(encodeCase(row, expected?.value));
+    included.add(row.name);
+  }
+  const file = new Blob(["[", tests.join(","), "]"], { type: "application/json" });
+  if (file.size > 1024 * 1024)
+    return showExportError("The download exceeds 1 MiB. Copy this case into a smaller cases file.");
+
+  byId("contents").textContent = tests.length === 1
+    ? "The file includes this case with its inputs and your chosen answer."
+    : `The file includes ${tests.length} cases with their inputs. It keeps this test and the first supplied case for each other function, including any expected answer.`;
+  downloadLink.href = URL.createObjectURL(file);
+  downloadLink.hidden = false;
+});
+
+function showDetails(row) {
+  const original = byCase.get(row.seed);
+  byId("caseId").textContent = caption(row);
+  showStatus(byId("status"), row);
+  byId("function").textContent = row.name;
+  byId("arguments").textContent = formatArguments(row);
+  byId("origin").hidden = !original;
+  byId("original").textContent = original ? `View original case ${original.id}` : "";
+  byId("originalArguments").textContent = formatArguments(original);
+  byId("change").hidden = !row.change;
+  byId("change").textContent = row.change ? `Changed input · ${row.change}` : "";
+  byId("diagnosis").hidden = !row.diagnosis;
+  byId("diagnosis").textContent = row.diagnosis ?? "";
+  byId("tolerance").hidden = !revealed || row.tolerance == null;
+  byId("tolerance").textContent = byId("tolerance").hidden ? "" : `Tolerance ${row.tolerance}`;
+  showResults(row, original);
+}
+
+function select(row, focus = false) {
+  const previous = selected && byId(`case-${selected.id}`);
+  if (previous) {
+    previous.removeAttribute("aria-current");
+    previous.tabIndex = -1;
+  }
+  if (selected !== row) offerAnswers(row);
+  selected = row;
+  byId("detail").hidden = !row;
+  byId("empty").hidden = !!row;
+  byId("nextFailure").disabled = !visible.some(item => !item.passed && item !== row);
+  if (!row) return;
+
+  const button = byId(`case-${row.id}`);
+  button.setAttribute("aria-current", "true");
+  button.tabIndex = 0;
+  if (focus) button.focus();
+  if (button.offsetTop < list.scrollTop) list.scrollTop = button.offsetTop;
+  if (button.offsetTop + button.offsetHeight > list.scrollTop + list.clientHeight)
+    list.scrollTop = button.offsetTop + button.offsetHeight - list.clientHeight;
+  showDetails(row);
+}
+
+function filter(failuresOnly, preferred = selected) {
+  onlyFailures = failuresOnly;
+  byId("all").setAttribute("aria-pressed", String(!onlyFailures));
+  byId("failures").setAttribute("aria-pressed", String(onlyFailures));
+  const query = search.value.trim().toLowerCase();
+  visible = rows.filter(row => (!onlyFailures || !row.passed) && row.name.toLowerCase().includes(query));
+  byId("matchCount").textContent = `Showing ${visible.length} of ${total}`;
+  list.replaceChildren(...visible.map(caseButton));
+  select(visible.includes(preferred) ? preferred : visible.find(row => !row.passed) ?? visible[0]);
+}
+
+search.addEventListener("input", () => filter(onlyFailures));
+byId("all").addEventListener("click", () => filter(false));
+byId("failures").addEventListener("click", () => filter(true));
+byId("clear").addEventListener("click", () => {
+  search.value = "";
+  filter(false);
+  search.focus();
+});
+byId("original").addEventListener("click", () => {
+  const original = byCase.get(selected.seed);
+  filter(false, original);
+  byId(`case-${original.id}`).focus();
+});
+byId("nextFailure").addEventListener("click", () => {
+  const next = visible.find(row => !row.passed && row.id > selected.id);
+  select(next ?? visible.find(row => !row.passed));
+});
+
+filter(false);
+</script>
+</body>
+</html>
