@@ -1,0 +1,25 @@
+# Admit only the reviewed source layout. Keep user modules and outputs local.
+/*
+!/.gitignore
+!/.gitattributes
+!/LICENSE
+!/README.md
+!/Directory.Build.props
+!/global.json
+!/NuGet.Config
+!/src/
+!/checks/
+/src/*
+!/src/Interlace.Modules/
+!/src/Interlace.Cli/
+/src/Interlace.Modules/*
+!/src/Interlace.Modules/Interlace.Modules.csproj
+!/src/Interlace.Modules/Module.cs
+!/src/Interlace.Modules/Declarations.cs
+!/src/Interlace.Modules/SourceEmitter.cs
+/src/Interlace.Cli/*
+!/src/Interlace.Cli/Interlace.Cli.csproj
+!/src/Interlace.Cli/Program.cs
+/checks/*
+!/checks/Checks.csproj
+!/checks/Program.cs
