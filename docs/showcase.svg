@@ -1,50 +1,51 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 280" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 312" role="img" aria-labelledby="title description">
   <title id="title">GenesisY and Mush-Isle</title>
-  <desc id="description">Two symbolic illustrations. An isometric folded solid and a mushroom on a floating island.</desc>
-  <defs>
-    <linearGradient id="night">
-      <stop stop-color="#0c2844"/>
-      <stop offset=".5" stop-color="#091126"/>
-      <stop offset="1" stop-color="#291a38"/>
-    </linearGradient>
-    <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse">
-      <circle cx="11" cy="11" r="1" fill="#86b9f5" opacity=".25"/>
-    </pattern>
-  </defs>
-  <rect width="900" height="280" rx="20" fill="url(#night)"/>
-  <rect width="900" height="280" rx="20" fill="url(#grid)"/>
-  <path stroke="#314464" d="M450 35v210"/>
-  <g transform="translate(225 112)">
-    <path stroke="#366a92" stroke-dasharray="4 5" fill="none" d="M-152 0 0-76 152 0 0 76ZM-152 76 152-76M-152-76 152 76M0-100V94"/>
-    <path fill="#255cbc" d="M-88-14 0 30v57l-88-44Z"/>
-    <path fill="#53dfff" d="M0 30 88-14v57L0 87Z"/>
-    <path fill="#0e3b74" d="M-44-14 0-36 44-14 0 8Z"/>
-    <path fill="#318dce" d="M-44-14v-57L0-49V8Z"/>
-    <path fill="#154076" d="M0-49 44-71v57L0 8Z"/>
-    <path fill="#e0efff" d="M-88-14-66-25 0 8l66-33 22 11L0 30ZM-44-71 0-93 44-71 0-49Z"/>
-    <path stroke="#96f7ff" fill="none" stroke-width="2" d="M-88-14 0 30 88-14M0 30v57M-44-71 0-49 44-71M0-49V8"/>
-    <path fill="#ffaf75" d="M0-8 16 0 0 8-16 0Z"/>
-  </g>
-  <g transform="translate(675 112)">
-    <path fill="#77445f" d="M-91 24-49 15 91 24 65 58 29 68 11 92-49 70Z"/>
-    <path fill="#472d57" d="M-91 24 7 46 11 92-49 70Z"/>
-    <path fill="#0a838e" d="M-91 24-51 5 44 6 91 24 48 49-22 54-72 43Z"/>
-    <path fill="#58e2ce" d="M-91 24-30 0 44 6 91 24 38 39-30 39Z"/>
-    <path fill="#27949d" d="M-41 23-5 10 64 19 33 30-23 31Z"/>
-    <path fill="#fff0ca" d="M-19-28Q-13-5-31 16Q-12 32 19 17Q6-6 12-28Z"/>
-    <path fill="#f7ad78" d="M-19-28Q-13-5-31 16L-19 21Q-3 4-6-10L11-9 12-28Z"/>
-    <ellipse cx="-3" cy="-28" rx="65" ry="18" fill="#c74258"/>
-    <path fill="#ff765e" d="M-68-28Q-47-83-13-85Q32-92 62-28Q-3-10-68-28Z"/>
-    <path fill="#ffb969" d="M-68-28Q-47-83-13-85Q4-88 17-79Q-28-80-49-24Z"/>
-    <g fill="#fff1d4">
-      <ellipse cx="-21" cy="-57" rx="11" ry="8"/>
-      <ellipse cx="29" cy="-42" rx="8" ry="6"/>
-      <circle cx="-4" cy="-33" r="5"/>
-      <path d="M-105-52l4 13 12 4-12 4-4 13-4-13-12-4 12-4ZM88-72l3 9 9 3-9 3-3 9-3-9-9-3 9-3Z"/>
+  <desc id="description">A solid on a drafting board and two mushrooms growing on a little floating island. Both are illustrations.</desc>
+  <rect width="800" height="312" rx="14" fill="#1e2023"/>
+  <path d="M400 32V280" stroke="#3c3e44" stroke-width="1.5"/>
+  <g transform="translate(200 127)" fill="none" stroke-linejoin="round">
+    <path d="M-151 7L0-69L151 7L0 83ZM-151 64L0-12L151 64M-146-68L146 78M146-68L-146 78M0-105V108" stroke="#56585e" stroke-dasharray="5 6" stroke-width="1.4"/>
+    <g stroke="#1e2023" stroke-width="2">
+      <path fill="#56585e" d="M-88-14L0 30V87L-88 43Z"/>
+      <path fill="#989a9e" d="M0 30L88-14V43L0 87Z"/>
+      <path fill="#c5c6c9" d="M-88-14L0-58L88-14L0 30Z"/>
+      <path fill="#989a9e" d="M-44-14V-71L0-49V8Z"/>
+      <path fill="#56585e" d="M0-49L44-71V-14L0 8Z"/>
+      <path fill="#e9e7e2" d="M-88-14L-66-25L0 8L66-25L88-14L0 30ZM-44-71L0-93L44-71L0-49Z"/>
     </g>
+    <path stroke="#d8b67c" stroke-width="2.4" d="M-88-14L0 30L88-14M-44-71L0-49L44-71M0-49V7"/>
+    <g stroke="#d8b67c" stroke-width="1.8">
+      <path d="M-98-9L-131 7M-98 48L-131 64M-123 3V60M-129 0L-117 6M-129 57L-117 63"/>
+      <path d="M12-96L31-105M98-53L117-62M24-102L110-59M22-109L26-95M108-66L112-52"/>
+    </g>
+    <path fill="#d8b67c" d="M-4 26H4V34H-4ZM-48-75H-40V-67H-48ZM40-75H48V-67H40Z"/>
   </g>
-  <g fill="#f1f7ff" font-family="Arial, Helvetica, sans-serif" font-size="34" font-weight="700" text-anchor="middle">
-    <text x="225" y="251">GenesisY</text>
-    <text x="675" y="251">Mush-Isle</text>
+  <g transform="translate(600 120)" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M-107 30L-71 16L60 14L107 30L75 60L41 66L13 92L-17 80L-41 82L-73 64Z" fill="#56585e"/>
+    <path d="M-107 30L-42 44L-17 80L-41 82L-73 64ZM-8 46L40 44L13 92ZM56 44L107 30L75 60L41 66Z" fill="#3c3e44"/>
+    <path d="M-107 30L-54 8L46 9L107 30L51 51L-24 56L-81 47Z" fill="#989a9e" stroke="#1e2023" stroke-width="2"/>
+    <path d="M-107 30L-53 7L41 8L107 30L42 42L-32 42Z" fill="#bcbdbd"/>
+    <path d="M-78 28Q-15 11 67 25L26 34L-42 34Z" fill="#56585e"/>
+    <g stroke="#1e2023" stroke-width="2.2">
+      <path d="M-29-51Q-12-16-45 21Q-29 32-4 23Q-16 5-8-51Z" fill="#f0f0ee"/>
+      <path d="M-29-51Q-12-16-45 21L-33 25Q-10-5-14-47Z" fill="#989a9e" stroke="none"/>
+      <path fill="#9c7f4e" d="M-85-29C-70 2 30-12 48-40Z"/>
+      <path fill="#d8b67c" d="M-85-29C-79-65-54-94-26-95C7-98 30-75 48-40C16-29-58-23-85-29Z"/>
+      <path d="M-76-35Q-63-75-32-86M-22-85L-17-85" stroke="#f0ddbe" fill="none" stroke-width="3"/>
+      <path d="M43-3Q48 11 34 26Q46 32 58 25Q49 10 56-2Z" fill="#e9e7e2"/>
+      <path d="M18 0Q34-38 62-23Q76-16 81 5Q39 9 18 0Z" fill="#e0c392"/>
+    </g>
+    <g fill="#f0f0ee">
+      <ellipse cx="-42" cy="-55" rx="9" ry="6"/>
+      <ellipse cx="-8" cy="-70" rx="8" ry="6"/>
+      <circle cx="14" cy="-49" r="4"/>
+      <ellipse cx="45" cy="-11" rx="5" ry="3"/>
+      <circle cx="60" cy="-6" r="3"/>
+    </g>
+    <path d="M-63 19Q-64 4-75-1M-64 17Q-58-2-50-7M-63 15L-64 3M6 23Q2 11-3 9M6 22Q11 8 16 9M82 21L87 13M82 22L79 16M-92-11L-101-18M-89-16L-93-27M57-49L68-60" fill="none" stroke="#d8b67c" stroke-width="2.8"/>
+  </g>
+  <g font-family="'Segoe UI', Arial, sans-serif" fill="#f0f0ee" font-size="35" font-weight="600" text-anchor="middle">
+    <text x="200" y="273">GenesisY</text>
+    <text x="600" y="273">Mush-Isle</text>
   </g>
 </svg>

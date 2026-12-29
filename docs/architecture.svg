@@ -1,35 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 426" role="img" aria-labelledby="title description">
-  <title id="title">How Interlace modules work</title>
-  <desc id="description">Pack an .interlace file into an .imodule. Inspect its declarations, compare an update, emit selected source, or use verify to run trusted code on local test cases.</desc>
-  <rect width="780" height="426" rx="20" fill="#091126"/>
-  <g font-family="Arial, Helvetica, sans-serif">
-    <rect x="32" y="29" width="258" height="86" rx="11" fill="#15274a"/>
-    <rect x="490" y="29" width="258" height="86" rx="11" fill="#144054"/>
-    <g text-anchor="middle" fill="#f4f8ff" font-weight="700" font-size="29">
-      <text x="161" y="65">.interlace</text>
-      <text x="619" y="65">.imodule</text>
-      <text x="390" y="62" fill="#50e4ff">pack</text>
-    </g>
-    <g font-size="22" fill="#c5d7f1" text-anchor="middle">
-      <text x="161" y="94">Source file</text>
-      <text x="619" y="94">All source included</text>
-    </g>
-    <path stroke="#50e4ff" stroke-width="3" fill="none" d="M311 80H466m-12-12 12 12-12 12"/>
-    <path d="M619 115v12q0 15-15 15H74q-16 0-16 16v209q0 8 8 8h23M58 186h31m-31 63h31m-31 63h31" fill="none" stroke="#5081b5" stroke-width="3"/>
-    <path fill="#6be8ff" d="M84 179l10 7-10 7Zm0 63 10 7-10 7Zm0 63 10 7-10 7Z"/>
-    <path fill="#ffa379" d="M84 368l10 7-10 7Z"/>
-    <path stroke="#20365b" d="M112 218h636m-636 63h636m-636 63h636"/>
-    <g fill="#6be8ff" font-weight="700" font-size="28">
-      <text x="112" y="195">inspect</text>
-      <text x="112" y="258">check</text>
-      <text x="112" y="321">emit</text>
-      <text x="112" y="384" fill="#ffa379">verify</text>
-    </g>
-    <g fill="#e5efff" font-size="25">
-      <text x="255" y="194">List declarations and language targets</text>
-      <text x="255" y="257">Find breaking declaration changes</text>
-      <text x="255" y="320">Export C#, C++ or Rust source</text>
-      <text x="255" y="383">Run trusted code and compare results</text>
-    </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 418" role="img" aria-labelledby="title description">
+  <title id="title">From source file to versioned module</title>
+  <desc id="description">Pack an .interlace file into an .imodule with all its source. Verify either file against test cases. Inspect a module, check two versions for breaking changes, or emit source for one language.</desc>
+  <rect width="800" height="418" rx="14" fill="#1e2023"/>
+  <path fill="#2a2c30" d="M14 0H786Q800 0 800 14V116H0V14Q0 0 14 0Z"/>
+  <g stroke="#d8b67c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M37 33H63L76 46V84H37ZM63 33V46H76M50 55L44 62L50 69M63 55L69 62L63 69"/>
+    <path d="M321 69H479L469 59M479 69L469 79"/>
+    <path d="M532 45L556 32L580 45V72L556 85L532 72ZM532 45L556 58L580 45M556 58V85M544 39L568 52V62"/>
+  </g>
+  <g font-family="Consolas, 'Liberation Mono', monospace" font-size="32" fill="#f0f0ee">
+    <text x="91" y="69">.interlace</text>
+    <text x="400" y="50" text-anchor="middle" fill="#e0c392" font-size="29">pack</text>
+    <text x="598" y="69">.imodule</text>
+  </g>
+  <path fill="none" stroke="#3c3e44" stroke-width="1.5" d="M0 116H800M33 192H767M33 265H767M33 338H767"/>
+  <g font-family="Consolas, 'Liberation Mono', monospace" font-size="31" fill="#e0c392">
+    <text x="34" y="165">verify</text>
+    <text x="34" y="238">inspect</text>
+    <text x="34" y="311">check</text>
+    <text x="34" y="384">emit</text>
+  </g>
+  <g font-family="'Segoe UI', Arial, sans-serif" font-size="29" fill="#f0f0ee">
+    <text x="211" y="164">Run your test cases on either file.</text>
+    <text x="211" y="237">List the functions in a module.</text>
+    <text x="211" y="310">Compare declarations across versions.</text>
+    <text x="211" y="383">Export the code for one language.</text>
   </g>
 </svg>

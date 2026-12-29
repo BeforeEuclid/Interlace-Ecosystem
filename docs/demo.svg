@@ -1,89 +1,75 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 464" role="img" aria-labelledby="title details">
-  <title id="title">Interlace catches a one-character difference in Rust</title>
-  <desc id="details">The declarations pass check. In verify, case 2 calls ready with 10 and 10 and expects true. C# and C++ return true. Rust uses greater than and returns false. Six of seven cases pass in 21 implementation calls. Restoring greater than or equal in Rust makes all seven cases pass.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 396" role="img" aria-labelledby="title description">
+  <title id="title">Does the reward unlock at ten mushrooms?</title>
+  <desc id="description">Case 2 calls ready(10, 10). C# and C++ accept ten. With a strict greater-than sign, Rust returns false and six of seven cases pass. Adding the equals sign makes Rust return true. All seven cases pass. Each run makes 21 calls.</desc>
   <style>
-    @keyframes before {
-      0%, 60%, 100% { opacity: 1 }
-      63%, 97% { opacity: 0 }
+    @keyframes original {
+      0%, 100% { opacity: 1 }
+      50% { opacity: 0 }
     }
-    @keyframes after {
-      0%, 60%, 100% { opacity: 0 }
-      63%, 97% { opacity: 1 }
+    @keyframes corrected {
+      0%, 100% { opacity: 0 }
+      50% { opacity: 1 }
     }
-    @keyframes results {
-      0%, 16%, 59%, 64%, 96%, 100% { opacity: 0 }
-      21%, 55%, 68%, 92% { opacity: 1 }
-    }
-    @keyframes edit {
-      0%, 43%, 84%, 100% { opacity: 0 }
-      48%, 79% { opacity: 1 }
+    @keyframes cursor {
+      0%, 42%, 46%, 50%, 100% { opacity: 0 }
+      43%, 47% { opacity: 1 }
     }
     @media (prefers-reduced-motion: no-preference) {
-      .before { animation: before 8s linear infinite }
-      .after { animation: after 8s linear infinite }
-      .results { animation: results 8s linear infinite }
-      .edit { animation: edit 8s linear infinite }
+      .original { animation: original 10s steps(1, end) infinite }
+      .corrected { animation: corrected 10s steps(1, end) infinite }
+      .cursor { animation: cursor 10s steps(1, end) infinite }
     }
   </style>
-  <defs>
-    <linearGradient id="header">
-      <stop stop-color="#11345a"/>
-      <stop offset="1" stop-color="#101f40"/>
-    </linearGradient>
-  </defs>
-  <rect width="760" height="464" rx="18" fill="#091126"/>
-  <path d="M18 0H742Q760 0 760 18V86H0V18Q0 0 18 0Z" fill="url(#header)"/>
-  <g fill="#f5f8ff" font-family="Arial, Helvetica, sans-serif" font-size="26">
-    <g font-family="Consolas, 'Liberation Mono', monospace" font-weight="700">
-      <text x="30" y="57" font-size="38">ready(10, 10)</text>
-      <text x="728" y="54" text-anchor="end" fill="#7af2db">expected=true</text>
+  <rect width="800" height="396" rx="14" fill="#1e2023"/>
+  <path fill="#2a2c30" d="M14 0H786Q800 0 800 14V88H0V14Q0 0 14 0Z"/>
+  <path fill="#232528" d="M0 310H800V382Q800 396 786 396H14Q0 396 0 382Z"/>
+  <path fill="none" stroke="#3c3e44" stroke-width="1.5" d="M0 88H800M34 163H766M34 236H766M0 310H800"/>
+  <g transform="translate(33 19)" fill="none" stroke="#d8b67c" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M3 25C4 17 13 5 24 4S45 15 47 23C48 29 4 32 3 25Z" fill="#453e31"/>
+    <path d="M20 29C20 35 13 43 18 45Q24 48 32 44C35 42 29 35 29 29M13 19Q15 14 20 13M3 44l5 2M41 42l4-5"/>
+    <circle cx="31" cy="16" r="2.4" fill="#d8b67c" stroke="none"/>
+  </g>
+  <g font-family="'Segoe UI', Arial, sans-serif" fill="#f0f0ee" font-size="30">
+    <text x="766" y="54" text-anchor="end" fill="#c5c6c9" font-size="27">Case 2 of 7</text>
+    <g font-weight="600">
+      <text x="34" y="136">C#</text>
+      <text x="34" y="209">C++</text>
+      <text x="34" y="282">Rust</text>
     </g>
-    <path stroke="#1d3254" d="M30 157H730M30 215H730M30 279H730"/>
-    <path stroke="#5ee5ff" stroke-width="4" d="M26 112v29"/>
-    <path stroke="#e0ecff" stroke-width="4" d="M26 170v29"/>
-    <path stroke="#ff9e71" stroke-width="4" d="M26 228v29"/>
-    <g font-weight="700" font-size="28">
-      <text x="45" y="136" fill="#5ee5ff">C#</text>
-      <text x="45" y="194" fill="#e0ecff">C++</text>
-      <text x="45" y="252" fill="#ffae7a">Rust</text>
-    </g>
-    <g font-family="Consolas, 'Liberation Mono', monospace" font-size="27">
-      <text x="144" y="136" textLength="388" lengthAdjust="spacingAndGlyphs">return count &gt;= minimum;</text>
-      <text x="144" y="194" textLength="388" lengthAdjust="spacingAndGlyphs">return count &gt;= minimum;</text>
-      <g class="edit">
-        <rect class="before" x="345" y="219" width="54" height="47" rx="7" fill="#6a3235"/>
-        <rect class="after" opacity="0" x="345" y="219" width="54" height="47" rx="7" fill="#07574e"/>
+    <g font-family="Consolas, 'Liberation Mono', monospace" font-size="32">
+      <text x="102" y="56" font-size="36" font-weight="bold">ready(10, 10)</text>
+      <g fill="#e3e3df">
+        <text x="180" y="136">count</text>
+        <text x="180" y="209">count</text>
+        <text x="180" y="282">count</text>
+        <text x="298" y="136">&gt;=</text>
+        <text x="298" y="209">&gt;=</text>
+        <text x="357" y="136">minimum</text>
+        <text x="357" y="209">minimum</text>
+        <text x="357" y="282">minimum</text>
       </g>
-      <text x="257" y="252" textLength="81" lengthAdjust="spacingAndGlyphs">count</text>
-      <path class="edit" stroke="#ffae7a" stroke-width="3" d="M347 265h50"/>
-      <text class="before" x="355" y="252" fill="#ff927c" font-weight="700">&gt;</text>
-      <text class="after" opacity="0" x="355" y="252" fill="#7af2db" font-weight="700">&gt;=</text>
-      <text x="402" y="252" textLength="113" lengthAdjust="spacingAndGlyphs">minimum</text>
-      <g class="results">
-        <path stroke="#698dbb" stroke-width="3" fill="none" d="M562 126h43l-9-9m9 9-9 9M562 184h43l-9-9m9 9-9 9M562 242h43l-9-9m9 9-9 9"/>
-        <g fill="#7af2db" font-weight="700" font-size="29">
-          <text x="632" y="136">true</text>
-          <text x="632" y="194">true</text>
-          <text class="before" x="632" y="252" fill="#ff927c">false</text>
-          <text class="after" opacity="0" x="632" y="252">true</text>
-        </g>
+      <rect x="288" y="250" width="59" height="46" rx="5" fill="#453e31"/>
+      <g font-weight="bold" fill="#e8d0a8">
+        <text x="298" y="282">&gt;</text>
+        <text x="317" y="282" class="corrected" opacity="0">=</text>
+        <path class="cursor" opacity="0" stroke="#e8d0a8" stroke-width="2" d="M317 257V289"/>
+      </g>
+      <g text-anchor="end">
+        <text x="766" y="136">true</text>
+        <text x="766" y="209">true</text>
+        <text x="766" y="282" class="original" fill="#f2969c">false</text>
+        <text x="766" y="282" class="corrected" fill="#7fd6a4" opacity="0">true</text>
       </g>
     </g>
-    <g font-family="Consolas, 'Liberation Mono', monospace" font-weight="700" fill="#78dfff">
-      <text x="30" y="322">check</text>
-      <text class="results" x="30" y="366">verify</text>
+    <g class="original">
+      <path stroke="#f2969c" stroke-width="3.5" stroke-linecap="round" d="M37 344l17 17m0-17-17 17"/>
+      <text x="78" y="363">Rust wants one more mushroom.</text>
+      <text x="766" y="363" text-anchor="end" fill="#f2969c" font-weight="600">6/7 passed</text>
     </g>
-    <text x="160" y="322" fill="#dce7fc">Compatible module declarations.</text>
-    <g class="results">
-      <g class="before">
-        <text x="160" y="366" font-weight="700" fill="#ff927c">FAIL case 2</text>
-        <text x="160" y="406">6/7 cases passed. 21 implementation calls.</text>
-      </g>
-      <g class="after" opacity="0">
-        <text x="160" y="366" font-weight="700" fill="#7af2db">7/7 cases passed.</text>
-        <text x="160" y="406">21 implementation calls.</text>
-      </g>
+    <g class="corrected" opacity="0">
+      <path stroke="#7fd6a4" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M34 352l8 8 16-18"/>
+      <text x="78" y="363">All three unlock the reward at ten.</text>
+      <text x="766" y="363" text-anchor="end" fill="#7fd6a4" font-weight="600">7/7 passed</text>
     </g>
-    <text class="edit" x="160" y="446" fill="#7af2db" font-weight="700">Restoring &gt;= in Rust gives 7/7.</text>
   </g>
 </svg>

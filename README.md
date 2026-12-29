@@ -1,14 +1,16 @@
 ![Interlace Modules for C#, C++ and Rust](docs/brand/interlace.svg)
 
-# Three languages. One declaration. One source of truth.
+# Test the same function in three languages
 
-A player needs ten mushrooms. C# and C++ unlock the reward at ten. Rust waits for eleven. All three functions have the same signature.
+With **Interlace Modules**, you write a function’s declaration once and keep the C#, C++ and Rust implementations together. Run the same tests against all three, then export the source your project needs.
 
-**Interlace Modules** runs the same cases through each implementation and shows exactly where they disagree. Write the declaration once, keep the native bodies together and export each one as source.
+A quest asks for ten mushrooms. Why does the player have to pick eleven?
+
+![At ten mushrooms, C# and C++ return true. Removing the equals sign in Rust makes it return false. Adding it back gives seven passing cases.](docs/demo.svg)
+
+Here we took the `=` out of `>=` in Rust. At nine and eleven mushrooms, all three versions still agree. Try ten and you catch the bug.
 
 [Download v0.2.0 for Windows x64](https://github.com/BeforeEuclid/Interlace-Ecosystem/raw/refs/heads/downloads/Interlace-0.2.0-win-x64.zip) · [Benchmarks](benchmarks/README.md) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
-
-![Changing just the Rust comparison from greater than or equal to greater than breaks case 2. Restoring it gives 7 of 7 passing cases.](docs/demo.svg)
 
 ## One-minute start
 
@@ -38,26 +40,20 @@ Or run from the repository root with the same tools installed.
 dotnet run --project src/Interlace.Cli -- verify examples/threshold.interlace examples/cases.json --trust-code --show-values
 ```
 
-You should see `7/7 cases passed. 21 implementation calls.` In the Rust body of `ready`, change `count >= minimum` to `count > minimum` and rerun the command. The declaration stays compatible. The result changes at ten.
+The example passes all seven cases. To reproduce the bug, open `examples/threshold.interlace`. In the Rust body of `ready`, change `count >= minimum` to `count > minimum` and run the same command again.
 
 ```text
 FAIL case 2  ready(10, 10)  C#=true  C++=true  Rust=false  expected=true
 6/7 cases passed. 21 implementation calls.
 ```
 
-Restore `>=` and run again. The test passes. [See how to write your own cases](docs/verification.md).
+Put the `=` back and run it again. You should see `7/7 cases passed. 21 implementation calls.` [Write your own cases](docs/verification.md).
 
 ## How it works
 
-![Pack source into a versioned module, inspect declarations, check updates, export native bodies and verify trusted implementations](docs/architecture.svg)
+![Pack a source file into a versioned module. Verify either file. Inspect a module, compare versions with check, or emit source for one language.](docs/architecture.svg)
 
-| Command | What it tells you |
-| --- | --- |
-| `pack` | Can Interlace read the declarations and package the source? |
-| `inspect` | Which functions and languages does a module declare? |
-| `check` | Would an update break an existing declaration? |
-| `verify` | Do the implementations agree on the inputs you supplied? |
-| `emit` | What source can you take into your own build? |
+Use `check` when you want to know whether an update changes a declaration in a way that breaks callers. The missing `=` slips through because the function still takes two numbers and returns a flag. Use `verify` to catch that change in behavior.
 
 We’re working on additional programming languages and compatibility layers. [Explore the roadmap](ROADMAP.md) or [try two examples inspired by GenesisY and Mush-Isle](docs/showcase.md).
 

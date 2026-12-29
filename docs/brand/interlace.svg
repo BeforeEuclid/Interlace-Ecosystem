@@ -1,64 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 300" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 205" role="img" aria-labelledby="title description">
   <title id="title">Interlace</title>
-  <desc id="description">Three folded ribbons weave together into an I. C#, C++ and Rust.</desc>
+  <desc id="description">The woven Interlace mark and wordmark with C#, C++ and Rust.</desc>
+  <rect width="960" height="205" rx="14" fill="#1E2023"/>
   <defs>
-    <linearGradient id="night" x2="1" y2=".15">
-      <stop stop-color="#0e2040"/>
-      <stop offset=".48" stop-color="#091126"/>
-      <stop offset="1" stop-color="#10234a"/>
+    <linearGradient id="silver" x2="0" y2="1">
+      <stop stop-color="#F0F0EE"/>
+      <stop offset=".52" stop-color="#F0F0EE" stop-opacity=".76"/>
+      <stop offset="1" stop-color="#F0F0EE" stop-opacity=".94"/>
     </linearGradient>
-    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
-      <circle cx="12" cy="12" r="1" fill="#7daae7" opacity=".21"/>
-    </pattern>
+    <linearGradient id="gold" x2=".8" y2="1">
+      <stop stop-color="#E0C392"/>
+      <stop offset=".75" stop-color="#D8B67C"/>
+      <stop offset="1" stop-color="#D8B67C" stop-opacity=".86"/>
+    </linearGradient>
+    <linearGradient id="gunmetal" x2="0" y2="1">
+      <stop stop-color="#F0F0EE" stop-opacity=".56"/>
+      <stop offset=".46" stop-color="#F0F0EE" stop-opacity=".41"/>
+      <stop offset="1" stop-color="#F0F0EE" stop-opacity=".49"/>
+    </linearGradient>
   </defs>
-  <rect width="1080" height="300" fill="url(#night)"/>
-  <rect width="1080" height="300" fill="url(#dots)"/>
-  <g fill="none" stroke-width="1.5">
-    <path stroke="#2f60a2" d="M-40 60H35L125 150 35 240H-40M-40 72H29L107 150 29 228H-40"/>
-    <path stroke="#317bc8" d="M868-2l152 152-152 152M892-2l152 152-152 152M916-2l152 152-152 152"/>
-    <path stroke="#346899" d="M1082 9L941 150l141 141M1082 33L965 150l117 117M1082 57L989 150l93 93"/>
+  <g id="weave" transform="translate(36 21.5) scale(0.9)">
+    <path fill="url(#silver)" d="M121 20h40l-10 21h-8v12l-33 33-16-16 27-27Z M70 94l16 16-27 27v23H19l10-21h8v-12Z"/>
+    <path fill="#56585E" opacity=".47" d="M121 20h40l-40 21Z"/>
+    <path fill="#F0F0EE" d="M19 160l40-21v21Z"/>
+    <path fill="url(#gold)" d="M19 20h40v21L42 58l-5-5V41h-8Z M80 64l63 63v12h8l10 21h-40v-23L64 80Z"/>
+    <path fill="#453E31" opacity=".38" d="M19 20h40v21Z"/>
+    <path fill="#E0C392" d="M121 139l40 21h-40Z"/>
+    <path fill="url(#gunmetal)" d="M79 20h22v17L59 79v21l-16 16-6-5V69l42-42Z M79 160v-7l-15-15 16-16 21 21v17Z"/>
+    <path fill="#56585E" d="M37 69l22 10v21l-22 11Z"/>
+    <path fill="#F0F0EE" opacity=".44" d="M79 20h22l-22 7Z"/>
   </g>
-  <path fill="#6ed9ff" d="M1020 144l6 6-6 6-6-6Z"/>
-  <path fill="#ff9a68" d="M941 144l6 6-6 6-6-6Z"/>
-  <g transform="translate(127 15) scale(1.5)">
-    <defs>
-      <linearGradient id="ice" x2="0" y2="1">
-        <stop stop-color="#ffffff"/>
-        <stop offset=".56" stop-color="#e5efff"/>
-        <stop offset="1" stop-color="#90abda"/>
-      </linearGradient>
-      <linearGradient id="tide" x2=".7" y2="1">
-        <stop stop-color="#66faff"/>
-        <stop offset=".55" stop-color="#07cdff"/>
-        <stop offset="1" stop-color="#3761ff"/>
-      </linearGradient>
-      <linearGradient id="ember" x2="0" y2="1">
-        <stop stop-color="#ffcf79"/>
-        <stop offset=".65" stop-color="#ff825f"/>
-        <stop offset="1" stop-color="#ff547d"/>
-      </linearGradient>
-    </defs>
-    <g id="weave">
-      <path fill="url(#ice)" d="M121 20h40l-10 21h-8v12l-84 84v23H19l10-21h8v-12l84-84Z"/>
-      <path fill="#7e95bb" d="M121 20h40l-40 21Z"/>
-      <path fill="#ecf6ff" d="M19 160l40-21v21Z"/>
-      <path stroke="#091126" stroke-width="6" d="M69 53l58 58M53 69l58 58"/>
-      <path fill="url(#tide)" d="M19 20h40v23l84 84v12h8l10 21h-40v-23L37 53V41h-8Z"/>
-      <path fill="#1986c4" d="M19 20h40v21Z"/>
-      <path fill="#6cafff" d="M121 139l40 21h-40Z"/>
-      <path stroke="#091126" stroke-width="6" d="M33 73l43-43M51 87l47-47"/>
-      <path fill="url(#ember)" d="M79 20h22v17L59 79v21l-16 16-6-5V69l42-42Zm0 140v-7l-15-15 16-16 21 21v17Z"/>
-      <path fill="#d95338" d="M37 69l22 10v22l-22 10Z"/>
-      <path fill="#ffab66" d="M79 20h22L79 27Z"/>
-    </g>
-  </g>
-  <g font-family="Arial, Helvetica, sans-serif">
-    <text x="435" y="169" fill="#f4f8ff" font-size="115" font-weight="700" letter-spacing="-5" textLength="420" lengthAdjust="spacingAndGlyphs">Interlace</text>
-    <g font-size="36" font-weight="700" letter-spacing="1">
-      <text x="442" y="231" fill="#52eaff">C#</text>
-      <text x="565" y="231" fill="#e5efff">C++</text>
-      <text x="716" y="231" fill="#ffad80">Rust</text>
-    </g>
-    <path stroke="#7086ac" stroke-width="3" d="M537 204l-13 30m161-30-13 30"/>
+  <g font-family="Segoe UI, Arial, sans-serif" font-weight="600">
+    <text x="207" y="136" font-size="96" letter-spacing="-2.5" fill="#F0F0EE" textLength="357" lengthAdjust="spacingAndGlyphs">Interlace</text>
+    <text x="619" y="115" font-size="36" fill="#D8B67C" textLength="288" lengthAdjust="spacingAndGlyphs">C#, C++ and Rust</text>
   </g>
 </svg>

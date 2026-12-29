@@ -1,19 +1,19 @@
 # Interlace in practice
 
-![A folded solid and a mushroom island, drawn as symbols for the two projects](showcase.svg)
+![A dimensioned solid for GenesisY and two mushrooms on a floating island for Mush-Isle](showcase.svg)
 
-GenesisY and Mush-Isle are private applications. Their Interlace implementations stay private. These original symbols introduce two scenarios you can try with [the public example](../examples/threshold.interlace).
+We drew these illustrations for two examples you can try with [the public module](../examples/threshold.interlace). The application code and artwork for both projects stay private.
 
 ## GenesisY
 
-GenesisY is an independent CAD and solid modeling application.
+You’re drawing a floor plan in GenesisY, a CAD and solid modeling app. One room is a café. When you turn the labels off and back on, does the accent survive?
 
-**Show or hide a room label.** Imagine a floor plan with a café. Use `badge(label, enabled)` to turn room names on or off. With labels on, `badge("Café", true)` should return `"Café"` with the accent intact. With labels off, `badge("Café", false)` should return an empty string.
+Try `badge("Café", true)`. It should return `"Café"`, accent and all. Switch the flag to `false` and you should get an empty string.
 
 ## Mush-Isle
 
-Mush-Isle is a game.
+For a quest in a game like Mush-Isle, you might ask the player to collect ten mushrooms. The first three cases in the example check the reward just before, at and just after ten.
 
-**Collect ten mushrooms.** Imagine a quest that unlocks a reward at ten mushrooms. Use `ready(count, minimum)` to decide when the player qualifies. Nine falls short. Both `ready(10, 10)` and `ready(11, 10)` should return `true`. A single `>` in place of `>=` would make the player collect one extra mushroom.
+Try changing `>=` to `>` in the Rust version of `ready`. Nine still falls short and eleven still earns the reward. Only `ready(10, 10)` gives the wrong answer.
 
 [Compare the public test cases](../examples/cases.json) · [Run the example](../README.md) · [Find a first contribution](../ROADMAP.md#first-contributions)
