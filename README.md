@@ -10,11 +10,17 @@ A quest asks for ten mushrooms. Why does the player have to pick eleven?
 
 Here we took the `=` out of `>=` in Rust. At nine and eleven mushrooms, all three versions still agree. Try ten and you catch the bug.
 
-[Download v0.2.0 for Windows x64](https://github.com/BeforeEuclid/Interlace-Ecosystem/raw/refs/heads/downloads/Interlace-0.2.0-win-x64.zip) · [Benchmarks](benchmarks/README.md) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
+[Download v0.4.0 for Windows x64](https://github.com/BeforeEuclid/Interlace-Ecosystem/raw/refs/heads/downloads/Interlace-0.4.0-win-x64.zip) · [Benchmarks](benchmarks/README.md) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
 
 ## Design a form without running the code
 
-In the **0.4.0 source build**, open the [visual designer](docs/designer.md) from the repository root with the .NET 10 SDK.
+On Windows x64, [check the ZIP and extract it](#one-minute-start). Open PowerShell in the extracted folder and start the [visual designer](docs/designer.md). You can edit forms without installing an SDK or compilers.
+
+```powershell
+.\interlace.exe design examples\threshold.interlace --layout examples\inventory.json
+```
+
+To run from source instead, use the .NET 10 SDK in the repository root.
 
 ```sh
 dotnet run --project src/Interlace.Cli -- design examples/threshold.interlace --layout examples/inventory.json
@@ -46,7 +52,7 @@ dotnet run --project src/Interlace.Cli -- ui examples/threshold.interlace --trus
 
 ## One-minute start
 
-The Windows ZIP is unsigned. Compare `Get-FileHash .\Interlace-0.2.0-win-x64.zip` with the [published SHA-256](https://github.com/BeforeEuclid/Interlace-Ecosystem/blob/downloads/SHA256SUMS). Then extract the ZIP and open PowerShell in the extracted folder.
+The Windows x64 ZIP contains an unsigned, self-contained executable. In PowerShell, compare `Get-FileHash .\Interlace-0.4.0-win-x64.zip` with the [published SHA-256](https://github.com/BeforeEuclid/Interlace-Ecosystem/blob/downloads/SHA256SUMS). Then extract the ZIP and open PowerShell in the extracted folder.
 
 ```powershell
 .\interlace.exe --version
@@ -83,7 +89,7 @@ Put the `=` back and run it again. You should see `7/7 cases passed. 21 implemen
 
 ## What if you forgot to test ten?
 
-The source build can try nearby inputs. The v0.2.0 download above supports the original seven-case example.
+Interlace can try nearby inputs to find a case that makes the implementations disagree. The Windows ZIP includes this feature.
 
 For a quick experiment, save a copy of `examples/cases.json` as `six.json` in the repository root and remove the line with `[10, 10]`. Repeat the Rust edit above. From the repository root, run these commands on the reviewed example.
 
